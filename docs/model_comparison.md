@@ -132,3 +132,4 @@ An apparent paradox in the data is that the SVM models achieved near-perfect per
    - Use **Optimized Calibrated SVM** for instant, interactive keystroke analysis in real-time document editors.
    - Use **Fine-tuned DeBERTa-v3-small** for comprehensive batch document reviews, compliance audits, and formal sign-offs where accuracy is paramount.
 2. **Human Governance:** The presence of boundary requirements (such as audit logging and automated notifications) confirms that automated NLP must operate as an advisory tool rather than an autonomous decision-maker.
+

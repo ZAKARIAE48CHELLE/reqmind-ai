@@ -78,3 +78,4 @@ The semantic similarity engine (`src/reqmind/similarity.py`) relies on dense sen
 
 - **Status:** Phase 7 (Natural Language Inference contradiction detection) was intentionally excluded from the production release and remains an experimental research module (`src/reqmind/contradiction.py`).
 - **Rationale:** Cross-requirement contradiction detection using general NLI models (e.g., MNLI) suffers from unacceptable false-positive rates on complex engineering specifications without fine-tuning on formal requirement ontologies. Rather than deploying an unreliable heuristic, ReqMind AI focuses its computational guarantees on verified classification, ambiguity detection, and similarity ranking.
+

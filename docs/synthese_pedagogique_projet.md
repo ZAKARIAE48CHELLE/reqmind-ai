@@ -117,3 +117,4 @@ $$\text{raw\_document}[\text{start\_char} : \text{end\_char}] \equiv \text{requi
   2. CSV tabulaire avec labels résolus pour Jira/DOORS.
   3. Synthèse Markdown exécutive.
   4. PDF d'audit ReportLab avec numérotation dynamique *Page X / Y* et indicateurs KPI.
+

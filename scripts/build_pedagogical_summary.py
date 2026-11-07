@@ -746,3 +746,4 @@ def format_rich_text(paragraph, text):
 
 if __name__ == "__main__":
     create_document()
+
