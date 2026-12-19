@@ -1,0 +1,80 @@
+\chapter{Mise en œuvre, validation et démonstration}
+\label{chap:implementation}
+
+\section*{Introduction du chapitre}
+Ce chapitre décrit la mise en œuvre logicielle finale du système, la suite de tests automatisés qui le
+valide dans son ensemble, et le scénario de démonstration académique utilisé pour présenter le projet.
+
+\section{Parcours utilisateur de l'application}
+L'utilisateur interagit avec ReqMind~AI exclusivement via l'application Streamlit décrite au
+chapitre~\ref{chap:architecture}. Le parcours type suit l'ordre des huit onglets~: l'ingénieur saisit ou
+importe un document d'exigences (onglet~1), déclenche l'analyse, puis inspecte l'inventaire segmenté
+(onglet~2), les alertes d'ambiguïté surlignées caractère-exact (onglet~3) et les doublons candidats avec
+leurs alertes de garde (onglet~4). Il procède ensuite à la revue humaine (onglet~5) --- validation,
+correction de label ou rejet d'une alerte --- avant d'exporter un rapport traçable (onglet~6). Les
+onglets~7 et~8 offrent respectivement un accès aux métriques enregistrées et un tableau de
+bord d'évaluation comparative multi-modèles sur un jeu annoté importé par l'utilisateur.
+
+\section{Export traçable et validation de l'intégrité}
+Le module d'export produit quatre livrables à partir d'un même document analysé~: un JSON intégral
+préservant la totalité du schéma Pydantic (offsets, scores, historique de revue), une table CSV aplatie
+avec le label résolu (label de revue s'il existe, sinon label prédit) exploitable dans un outil de gestion
+d'exigences, un briefing Markdown exécutif, et un rapport PDF généré via ReportLab avec pagination exacte
+(«~page~X sur~Y~» grâce à une génération en deux passes), cartes d'indicateurs clés et
+badges de statut colorés. L'intégrité de l'export JSON est vérifiée programmatiquement par un test de
+l'aller-retour (sérialisation puis désérialisation Pydantic), garantissant qu'aucune information n'est
+perdue lors de l'écriture sur disque.
+
+\section{Suite de tests automatisés}
+La qualité logicielle du système final est vérifiée par une suite de 67 tests automatisés, dont 66 passent
+et 1 est ignoré (un test de placeholder pour le classifieur SetFit de l'étude préliminaire, non entraîné
+dans la configuration livrée), exécutés en 34,92~secondes sans dépendance réseau externe. Le
+tableau~\ref{tab:tests} détaille la répartition par module.
+
+\begin{table}[H]
+\centering
+\caption{Répartition de la suite de tests automatisés par module}
+\label{tab:tests}
+\small
+\begin{tabular}{@{}p{5.0cm}cc@{}}
+\toprule
+\textbf{Suite de tests} & \textbf{Nombre} & \textbf{Statut} \\
+\midrule
+Moteur d'ambiguïté & 7 & Réussi \\
+Inférence des classifieurs & 6 & 5 réussis, 1 ignoré \\
+Partitionnement des données & 6 & Réussi \\
+Évaluation sur jeu annoté & 11 & Réussi \\
+Export traçable & 4 & Réussi \\
+Saisie, incertitude et cas limites & 8 & Réussi \\
+Intégration MVP de bout en bout & 4 & Réussi \\
+État du pipeline & 1 & Réussi \\
+Contrats Pydantic & 5 & Réussi \\
+Segmentation & 7 & Réussi \\
+Similarité et garde-fous & 5 & Réussi \\
+Suivi d'expériences MLflow & 2 & Réussi \\
+\midrule
+\textbf{Total} & \textbf{67} & \textbf{66 réussis, 1 ignoré} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aucun test actif n'échoue et l'exécution dure moins d'une minute, ce qui permet de revalider rapidement le
+système après une installation ou une modification, à condition que les modèles et les dépendances soient
+correctement installés.
+
+\section{Scénario de démonstration académique}
+Un scénario de démonstration de cinq minutes a été formalisé pour la présentation du projet, construit
+autour de cinq exigences illustratives (\texttt{REQ-001} à \texttt{REQ-005}) couvrant chacun des cas
+d'usage du système~: une exigence fonctionnelle simple d'authentification, une exigence de sécurité non
+fonctionnelle formulée par la négative («~shall not store unencrypted...~»), une exigence mêlant plusieurs
+termes ambigus («~fast~», «~highly available~», «~user-friendly~»), un doublon sémantique
+candidat de la première exigence, et un contrôle négatif volontairement proche en vocabulaire mais distinct
+en obligation (réinitialisation de mot de passe). Le détail pas à pas de ce scénario est reporté en
+annexe~\ref{annex:demo}, et les captures d'écran de l'interface correspondantes figurent en
+annexe~\ref{annex:screenshots}.
+
+\section*{Conclusion du chapitre}
+La mise en œuvre logicielle traduit fidèlement l'architecture et les méthodes des chapitres précédents en
+une application utilisable et testée, avec une suite de 67 tests automatisés dont 66 réussis et 1 ignoré
+et un parcours de démonstration reproductible. La conclusion générale qui suit synthétise l'ensemble du
+projet et en discute les perspectives.

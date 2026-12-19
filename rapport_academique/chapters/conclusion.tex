@@ -1,0 +1,45 @@
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+\markboth{Conclusion générale}{}
+
+Ce rapport a présenté ReqMind~AI, un système local de traitement automatique du langage naturel conçu pour
+assister l'ingénierie des exigences logicielles sur trois tâches liées~: la classification fonctionnelle
+contre non fonctionnelle, la détection d'ambiguïté lexicale conforme à la norme \textsc{ieee}~830, et le
+classement de doublons sémantiques candidats, l'ensemble étant encadré par un flux de revue humaine
+auditable qui ne permet aucune décision automatique irréversible.
+
+L'évaluation empirique menée sur le système final établit que le Transformer DeBERTa-v3-small, finement
+ajusté par attention désenchevêtrée, atteint une exactitude de 96,67\,\% (Macro-F1 96,67\,\%) sur un banc
+d'essai de 60 exigences annotées humainement, contre 76,67\,\% pour le \textsc{svm} de référence et
+80,00\,\% pour le \textsc{svm} optimisé calibré --- un écart de 20~points en faveur d'une
+représentation contextuelle pour traiter des formulations non vues, à nuancer par la taille réduite du banc.
+Sur une partition de validation de 950 exemples tenue à l'écart de l'entraînement, l'avantage se réduit à
+1,69~point sur le \textsc{svm} de référence (89,16\,\% contre 87,47\,\%). Le \textsc{svm} optimisé calibré fournit
+en contrepartie des probabilités fiables et une latence environ 40 fois inférieure, ce qui a conduit à
+recommander un déploiement hybride plutôt qu'un modèle unique. Le moteur
+d'ambiguïté atteint un score parfait sur le jeu d'évaluation disponible, et le moteur de similarité
+sémantique, renforcé par des garde-fous de négation et de conflit numérique, porte le F1-score de
+détection de doublons de 0\,\% (\textsc{tf-idf} seul) à 69,33\,\%, avec une précision encore limitée à 53,06\,\%. L'ensemble du système est validé par une
+suite de 67 tests automatisés, dont 66 réussissent et 1 est ignoré.
+
+Ces résultats doivent être lus à la lumière de leurs limites, assumées explicitement plutôt que passées
+sous silence~: la classification reste binaire et ne capture pas les exigences à double nature (fonction et
+contrainte combinées)~; le score parfait du moteur d'ambiguïté repose en partie sur un jeu de validation
+partiellement généré par gabarit et non sur une annotation humaine indépendante exhaustive~; la similarité
+sémantique mesure une proximité vectorielle et non une équivalence logique démontrée~; le système ne traite
+que l'anglais~; et le module optionnel de détection de contradiction inter-exigences n'a
+volontairement pas été livré, le risque de faux positifs d'un modèle d'inférence en langage naturel
+générique sur des spécifications techniques ayant été jugé trop élevé sans réglage fin dédié.
+
+Plusieurs perspectives concrètes se dégagent de ce travail. Sur le plan des données, une annotation humaine
+complète et indépendante des jeux d'ambiguïté et de doublons --- au-delà des gabarits actuels --- permettrait
+de mesurer plus fidèlement la performance réelle des deux détecteurs correspondants, de même qu'une révision
+des deux incohérences d'étiquetage identifiées lors de l'audit de quasi-doublons. Sur le plan des modèles,
+la quantization de DeBERTa-v3-small (par exemple en INT8 ou via un export ONNX) réduirait son empreinte
+mémoire et sa latence, le rendant déployable dans des contextes plus contraints, tandis qu'une extension
+vers une classification multi-étiquette des sous-catégories de \NFR{} (sécurité, performance,
+disponibilité, etc.) capturerait une granularité actuellement perdue par l'abstraction binaire. Sur le plan
+fonctionnel, l'extension au français, envisagée dès le cadrage initial du projet, et l'ajout de la
+détection de contradictions --- avec cette fois un jeu de paires annotées suffisant pour calibrer
+un seuil de décision défendable --- constituent les deux évolutions les plus immédiatement exploitables du
+système.

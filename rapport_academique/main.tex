@@ -1,0 +1,115 @@
+\documentclass[a4paper,11pt,oneside]{report}
+
+% ===================== Packages =====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xspace}
+
+% ===================== French names without babel =====================
+% Le conteneur de compilation utilisé ne dispose pas des motifs de césure
+% français de babel (package babel-french / hyphen-french absent). Le
+% document n'utilise aucune commande spécifique à babel (pas de \og/\fg,
+% pas de \up{}) : seuls les intitulés générés automatiquement par la classe
+% report sont redéfinis manuellement en français ci-dessous.
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\listfigurename}{Liste des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+\renewcommand{\chaptername}{Chapitre}
+\renewcommand{\bibname}{Bibliographie}
+\renewcommand{\appendixname}{Annexe}
+
+% ===================== Colours (sober, print-friendly) =====================
+\definecolor{reqblue}{RGB}{30,60,110}
+\definecolor{reqgray}{RGB}{90,90,90}
+
+% ===================== Hyperref setup =====================
+\hypersetup{
+  colorlinks=true,
+  linkcolor=reqblue,
+  citecolor=reqblue,
+  urlcolor=reqblue,
+  pdftitle={ReqMind AI --- Analyseur Intelligent d'Exigences Logicielles par NLP},
+  pdfauthor={Zakariae Chelle, Yasmine Isakrouhen}
+}
+
+% ===================== Headers / Footers =====================
+% \pagestyle{headings} est fourni nativement par la classe report (aucun
+% paquet externe requis) : il affiche "Chapitre N. Titre" en en-tête de
+% chaque page sur la base de \chaptermark, défini par défaut par la classe.
+\pagestyle{headings}
+
+% ===================== Captions =====================
+\captionsetup[figure]{labelfont=bf,name=Fig.,font=small}
+\captionsetup[table]{labelfont=bf,name=Tab.,font=small}
+
+% ===================== Equation numbering per chapter =====================
+\numberwithin{equation}{chapter}
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+
+% ===================== Custom commands =====================
+\newcommand{\FR}{\textsc{fr}\xspace}
+\newcommand{\NFR}{\textsc{nfr}\xspace}
+
+% ===================== Typographic quality (widows/orphans) =====================
+% Évite qu'une unique ligne ou entrée finale d'un paragraphe/chapitre ne se retrouve
+% isolée seule en haut d'une nouvelle page (par exemple la fin de l'introduction
+% générale ou la dernière entrée de la bibliographie).
+\widowpenalty=10000
+\clubpenalty=10000
+\raggedbottom
+\emergencystretch=2em
+
+\begin{document}
+
+% ===================== Front matter (roman numerals) =====================
+\pagenumbering{roman}
+\input{frontmatter/cover}
+\input{frontmatter/remerciements}
+\input{frontmatter/resume}
+\tableofcontents
+\listoffigures
+\listoftables
+\input{frontmatter/acronymes}
+
+% ===================== Body (arabic numerals) =====================
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapters/introduction}
+\input{chapters/ch1_contexte}
+\input{chapters/ch2_architecture}
+\input{chapters/ch3_methodes}
+\input{chapters/ch4_experimentation}
+\input{chapters/ch5_implementation}
+\input{chapters/conclusion}
+
+% ===================== Bibliography =====================
+% \small resserre légèrement l'interligne des références afin d'éviter qu'une
+% dernière entrée courte ne se retrouve isolée seule en haut d'une nouvelle page.
+\begingroup
+\small
+\bibliographystyle{ieeetr}
+\bibliography{biblio}
+\endgroup
+
+% ===================== Annexes =====================
+\appendix
+\input{chapters/annexes}
+
+\end{document}

@@ -1,0 +1,114 @@
+\chapter{Contexte, problématique et objectifs}
+\label{chap:contexte}
+
+\section*{Introduction du chapitre}
+Ce chapitre situe le projet ReqMind~AI dans son cadre académique, formule précisément la problématique
+traitée et ses objectifs, délimite explicitement ce que le système ne cherche pas à démontrer, puis
+présente la vue d'ensemble du pipeline.
+
+\section{Cadre académique}
+Le projet a été réalisé par le binôme Zakariae Chelle et Yasmine Isakrouhen dans le cadre du module
+\textit{Traitement Automatique du Langage Naturel}, filière 5IASDT, à l'École Marocaine des Sciences de
+l'Ingénieur (EMSI). Un principe a guidé le travail~:
+ne pas entraîner de modèle avancé avant d'avoir inspecté des exemples concrets et justifié les choix de
+prétraitement, afin d'éviter qu'un projet de TALN ne devienne un empilement de bibliothèques sans
+compréhension du problème sous-jacent.
+
+\section{Problématique}
+\label{sec:problematique}
+La question traitée peut se formuler ainsi~: \emph{comment assister, de façon locale, interprétable et
+auditable, un ingénieur des exigences dans la détection automatique des trois défauts récurrents des
+spécifications en langage naturel, sans jamais prendre de décision irréversible à sa place~?}
+
+Les trois défauts identifiés dans la littérature et repris comme fil conducteur du projet sont~:
+
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{La confusion taxonomique \FR/\NFR}~: traiter une contrainte de sécurité comme une simple
+  fonctionnalité conduit à des choix d'architecture inadaptés et à une mauvaise priorisation du travail de
+  développement.
+  \item \textbf{L'ambiguïté lexicale et syntaxique}~: des formulations comme «~rapidement~», «~convivial~»
+  ou «~si possible~» ne sont pas vérifiables par un test d'acceptation automatisé et violent les principes
+  de la norme \textsc{ieee}~830~\cite{ieee830}.
+  \item \textbf{La redondance et les quasi-doublons contradictoires}~: deux formulations proches d'une même
+  exigence peuvent diverger sur un seuil numérique (par exemple deux heures contre six heures) sans que
+  cette contradiction soit détectée par une simple recherche de mots-clés.
+\end{enumerate}
+
+\section{Objectifs scientifiques et techniques}
+Cinq objectifs ont guidé la conception du système~:
+\begin{enumerate}
+  \item formuler un pipeline de traitement de texte conservateur, qui préserve la provenance au niveau du
+  caractère et proscrit toute mutation destructrice du texte source~;
+  \item développer et comparer empiriquement des modèles classiques d'apprentissage automatique et une
+  architecture Transformer pour la classification binaire \FR/\NFR sous déséquilibre de classes~;
+  \item construire des détecteurs d'ambiguïté vérifiables et rattachés à des normes d'ingénierie établies~;
+  \item mettre en œuvre des techniques de similarité vectorielle dense pour classer les paires de doublons
+  candidats, avec des garde-fous contre les inversions de polarité~;
+  \item garantir une auditabilité et une traçabilité complètes entre les inférences automatiques et les
+  décisions humaines.
+\end{enumerate}
+
+\section{Non-buts explicites}
+Afin d'éviter toute sur-promesse académique, le projet délimite explicitement ce qu'il ne prétend pas faire.
+Le tableau~\ref{tab:nonbuts} reprend ces non-buts tels que formalisés dans la spécification de portée du
+projet.
+
+\begin{table}[H]
+\centering
+\caption{Non-buts explicites du projet ReqMind~AI}
+\label{tab:nonbuts}
+\begin{tabular}{@{}p{4.3cm}p{8.8cm}@{}}
+\toprule
+\textbf{Non-but} & \textbf{Justification} \\
+\midrule
+Aucune garantie de conformité formelle & Le système est un outil d'aide à la décision, non un moteur de
+vérification formelle automatisé. \\
+Aucune certitude automatique de contradiction & Les garde-fous de négation et de conflit
+numérique signalent une tension \emph{potentielle}, jamais une incompatibilité logique démontrée. \\
+Aucune suppression ou fusion automatique & Les doublons candidats sont systématiquement soumis à
+validation humaine~; aucune exigence n'est jamais effacée ou fusionnée sans accord explicite. \\
+Aucune dépendance à une \textsc{api} payante externe & L'ensemble de la chaîne \textsc{nlp} s'exécute
+localement avec des modèles ouverts, pour la reproductibilité académique et la confidentialité des
+documents traités. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La langue cible principale du système livré est l'anglais, langue usuelle de rédaction des spécifications
+logicielles~; le support du français était envisagé comme une extension post-MVP et n'a pas été implémenté
+dans la version livrée (cf. limites, section~\ref{sec:limites}).
+
+\section{Vue d'ensemble du pipeline}
+Le traitement d'un document d'exigences suit un enchaînement linéaire en cinq étapes, schématisé à la
+figure~\ref{fig:pipeline_global}~: ingestion et segmentation préservant les offsets, analyse parallèle
+(classification, détection d'ambiguïté, similarité sémantique), revue humaine, puis export traçable. Une
+cinquième étape d'évaluation permet de comparer les modèles sur un jeu de données annoté.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.9cm,
+  box/.style={draw, rounded corners, align=center, fill=reqblue!8, minimum width=9.4cm, minimum height=0.9cm, font=\small},
+  arrow/.style={-{Stealth}, thick}
+]
+\node[box] (input) {Document source~: texte brut, fichier texte, Markdown, CSV ou Excel};
+\node[box, below=of input] (seg) {1. Ingestion \& segmentation à offsets préservés};
+\node[box, below=of seg] (nlp) {2. Analyse parallèle~: classification \FR/\NFR, ambiguïté \textsc{ieee}~830, similarité sémantique};
+\node[box, below=of nlp] (hitl) {3. Revue humaine (Human-in-the-Loop)~: validation, correction, rejet};
+\node[box, below=of hitl] (export) {4. Export traçable~: JSON, CSV, Markdown, PDF};
+\node[box, below=of export] (eval) {5. Évaluation et comparaison multi-modèles sur jeu annoté};
+
+\draw[arrow] (input) -- (seg);
+\draw[arrow] (seg) -- (nlp);
+\draw[arrow] (nlp) -- (hitl);
+\draw[arrow] (hitl) -- (export);
+\draw[arrow] (export) -- (eval);
+\end{tikzpicture}
+\caption{Pipeline global de ReqMind AI, de l'ingestion à l'évaluation des modèles.}
+\label{fig:pipeline_global}
+\end{figure}
+
+\section*{Conclusion du chapitre}
+Ce chapitre a posé le cadre académique, la problématique en trois volets et les limites volontaires du
+projet, puis a présenté l'enchaînement général des traitements. Le chapitre suivant détaille
+l'architecture logicielle mise en place pour réaliser ce pipeline.

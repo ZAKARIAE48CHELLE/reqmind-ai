@@ -8,6 +8,6 @@ folderWatchBlacklist = [".venv", "mlruns", "models", ".git", ".pytest_cache"]
 level = "error"
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "auto"
 showErrorDetails = "stacktrace"
 

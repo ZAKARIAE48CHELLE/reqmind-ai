@@ -354,7 +354,7 @@ with tab_ambiguity:
                         phrase = req.raw_text[span.start:span.end]
                         highlighted_html = (
                             highlighted_html[:span.start]
-                            + f"<mark style='background-color: #ffe066; padding: 2px 6px; border-radius: 4px; font-weight: bold;'>{phrase}</mark>"
+                            + f"<mark style='background-color: #ffe066; color: #0F172A; padding: 2px 6px; border-radius: 4px; font-weight: bold;'>{phrase}</mark>"
                             + highlighted_html[span.end:]
                         )
                     st.markdown(f"**Requirement:** {highlighted_html}", unsafe_allow_html=True)

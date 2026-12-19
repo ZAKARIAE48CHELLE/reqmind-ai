@@ -1,0 +1,172 @@
+\chapter{Approches méthodologiques}
+\label{chap:methodes}
+
+\section*{Introduction du chapitre}
+Ce chapitre formule mathématiquement les trois tâches de traitement du langage naturel au cœur de
+ReqMind~AI --- classification \FR/\NFR, détection d'ambiguïté, similarité sémantique --- et justifie le
+choix des métriques d'évaluation retenues au chapitre suivant.
+
+\section{Classification fonctionnelle / non-fonctionnelle}
+\label{sec:methode_classif}
+La classification \FR/\NFR est formulée comme un problème de classification binaire supervisée
+$\mathcal{Y} \in \{\FR, \NFR\}$ sur un texte d'entrée $x$. Trois architectures de complexité croissante ont
+été retenues plutôt qu'une architecture unique, afin de documenter empiriquement le compromis entre
+simplicité interprétable et capacité de généralisation (chapitre~\ref{chap:experimentation}).
+
+\subsection{Représentation lexicale TF-IDF}
+Pour un terme $t$ et un document $d$ appartenant à un corpus $D$, la pondération \textsc{tf-idf} avec mise
+à l'échelle sous-linéaire de la fréquence de terme est définie par~:
+\begin{equation}
+\mathrm{tfidf}(t, d) = \left(1 + \log\bigl(\mathrm{tf}(t, d)\bigr)\right) \cdot
+\log\!\left(\frac{|D|}{\mathrm{df}(t)}\right)
+\label{eq:tfidf}
+\end{equation}
+où $\mathrm{tf}(t,d)$ est le nombre d'occurrences de $t$ dans $d$ et $\mathrm{df}(t)$ le nombre de documents
+du corpus contenant $t$. La mise à l'échelle sous-linéaire atténue le poids des mots-clés du domaine
+répétés mécaniquement (par exemple «~system shall~»), sans les éliminer --- conformément à la règle de
+normalisation conservatrice qui interdit toute suppression de négation, de modal ou de valeur numérique. Le modèle de référence (Modèle~1) utilise des n-grammes de mots
+$(1,2)$~; le modèle optimisé (Modèle~2) leur ajoute des n-grammes de caractères $(3,5)$ au sein d'une
+\texttt{FeatureUnion}, afin de capturer des variantes morphologiques et des termes hors vocabulaire que les
+n-grammes de mots seuls ne couvrent pas. Cette combinaison de représentation lexicale et de marge maximale
+pour la catégorisation de texte reprend les principes établis par Joachims pour la classification de
+documents par \textsc{svm}~\cite{joachims1998svm}.
+
+\subsection{Machine à vecteurs de support linéaire}
+Pour un vecteur de caractéristiques $\phi(x)$, la fonction de décision d'un \textsc{svm} linéaire est~:
+\begin{equation}
+f(x) = w^{\top}\phi(x) + b, \qquad \hat{y} = \begin{cases} \NFR & \text{si } f(x) \ge 0 \\ \FR & \text{sinon} \end{cases}
+\label{eq:svm_decision}
+\end{equation}
+Le Modèle~1 utilise une pondération de classe uniforme~; le Modèle~2 applique une pondération
+\texttt{class\_weight=`balanced'}, qui multiplie le coût d'une erreur sur la classe minoritaire par
+l'inverse de sa fréquence relative, déplaçant ainsi la frontière de décision pour compenser le déséquilibre
+observé dans le corpus (section~\ref{sec:donnees_g2}).
+
+\subsection{Calibration de Platt}
+La sortie brute $f(x)$ d'un \textsc{svm} n'est pas une probabilité. La calibration de Platt~\cite{platt1999probabilistic}
+ajuste une régression logistique sur la marge pour produire une probabilité exploitable~:
+\begin{equation}
+P(\NFR \mid f(x)) = \frac{1}{1 + \exp\bigl(A\,f(x) + B\bigr)}
+\label{eq:platt}
+\end{equation}
+où les paramètres $A$ et $B$ sont estimés par validation croisée interne (\texttt{CalibratedClassifierCV},
+5 plis) sur les données d'entraînement uniquement, afin d'éviter toute fuite d'information vers
+l'évaluation. La décision calibrée $\hat{y} = \arg\max_c P(c \mid x)$ reflète alors la prévalence réelle des
+classes dans l'échantillon d'entraînement, contrairement à la décision brute de l'équation~\eqref{eq:svm_decision}
+qui ne dépend que du signe de la marge.
+
+\subsection{Transformer DeBERTa-v3-small}
+Le Modèle~3 est un Transformer pré-entraîné \texttt{microsoft/deberta-v3-small} (44 millions de paramètres)
+finement ajusté sur la tâche de classification. Il s'appuie sur l'architecture DeBERTa originale~\cite{he2021deberta},
+raffinée dans sa troisième version par un pré-entraînement de type ELECTRA et un partage d'embeddings
+désenchevêtré par gradient~\cite{he2023debertav3}. Son principe distinctif --- l'attention désenchevêtrée
+(\textit{disentangled attention}) --- représente séparément le contenu lexical d'un terme et sa position
+relative dans la séquence, au lieu de les fondre dans un unique vecteur comme le fait un modèle
+Transformer classique. Cette séparation permet au modèle d'associer un verbe d'action (par exemple
+\textit{encrypt}) à un complément de contexte opérationnel (par exemple \textit{nightly maintenance}) sans
+que le poids lexical brut du verbe ne domine la décision, ce qui est précisément la faiblesse structurelle
+des modèles bag-of-words comme le \textsc{svm} (chapitre~\ref{chap:experimentation}, section~\ref{sec:discussion_g2}).
+L'entraînement minimise une perte d'entropie croisée avec lissage d'étiquette $\varepsilon = 0{,}1$~:
+\begin{equation}
+\mathcal{L} = -(1-\varepsilon)\log P(y \mid x) - \frac{\varepsilon}{2}\sum_{c \in \{\FR,\NFR\}} \log P(c \mid x)
+\label{eq:crossentropy_smoothing}
+\end{equation}
+Le lissage d'étiquette évite que le modèle ne devienne sur-confiant sur les exemples d'entraînement les
+plus fréquents, un risque accru par la présence de formulations répétitives inter-projets dans le corpus
+(section~\ref{sec:donnees_g2}). L'optimisation utilise AdamW avec une préchauffe (\textit{warmup})
+du taux d'apprentissage, et la précision flottante a été forcée en FP32 pour éviter un dépassement
+numérique de l'attention observé initialement en FP16.
+
+\section{Détection d'ambiguïté}
+\label{sec:methode_ambiguite}
+La détection d'ambiguïté ne repose pas sur un modèle appris mais sur un moteur de règles lexicales et
+syntaxiques déterministes, aligné sur la norme \textsc{ieee}~830~\cite{ieee830} et sur les travaux de
+Fabbrini et al. relatifs à l'évaluation automatique de la qualité des spécifications en langage
+naturel~\cite{fabbrini2001quars}. Pour chaque catégorie de règle $r$, un ensemble de motifs
+$\mathcal{P}_r$ (expressions régulières) est évalué sur le texte de l'exigence~; chaque occurrence produit
+un span $(\mathrm{start}, \mathrm{end}, \mathrm{text}, \mathrm{category}, \mathrm{explanation})$ dont les
+offsets sont relatifs au texte de l'exigence. Six règles sont implémentées, présentées au
+tableau~\ref{tab:regles}.
+
+\begin{table}[H]
+\centering
+\caption{Les six règles de détection d'ambiguïté}
+\label{tab:regles}
+\small
+\begin{tabular}{@{}p{4.0cm}p{4.6cm}p{5.4cm}@{}}
+\toprule
+\textbf{Règle} & \textbf{Exemples de termes} & \textbf{Clarification suggérée} \\
+\midrule
+Adverbes de performance & \textit{fast}, \textit{quickly}, \textit{promptly} & Latence $<$ 200~ms au 95\textsuperscript{e} centile \\
+Usabilité subjective & \textit{user-friendly}, \textit{intuitive} & Taux de complétion de tâche $>$ 90\,\% \\
+Disponibilité non chiffrée & \textit{highly available}, \textit{always on} & 99,9\,\% de disponibilité par mois \\
+Clauses discrétionnaires & \textit{as appropriate}, \textit{if possible} & Condition booléenne explicite \\
+Qualité vague & \textit{efficient}, \textit{robust}, \textit{optimal} & Plafond de ressources ou \textsc{mtbf} \\
+Critère temporel vague & \textit{reasonable time}, \textit{timely} & Délai maximal $<$ 2,0~s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les clauses discrétionnaires affaiblissent le caractère obligatoire attendu d'une exigence normative au sens
+de la \textsc{rfc}~2119~\cite{rfc2119}. Le moteur ne tient pas compte du contexte~: un terme qualitatif reste
+signalé même lorsqu'une valeur chiffrée l'accompagne (par exemple «~fast, in less than 250~ms~»), et les
+modaux \textit{should}, \textit{could} et \textit{may} ne sont pas couverts. Des règles explicables ont été
+préférées à un classifieur statistique afin que chaque alerte soit justifiée par un span exact et une
+explication actionnable, conformément à l'exigence de traçabilité du chapitre~\ref{chap:architecture}.
+
+\section{Similarité sémantique et garde-fous}
+\label{sec:methode_similarite}
+Deux représentations ont été comparées pour le classement des doublons candidats~: la similarité cosinus
+sur vecteurs \textsc{tf-idf} (représentation lexicale creuse) et la similarité cosinus sur plongements
+denses produits par un bi-encodeur de phrases \texttt{sentence-transformers/all-MiniLM-L6-v2}
+(384~dimensions). Ce modèle combine le cadre d'entraînement siamois Sentence-BERT~\cite{reimers2019sbert} et la
+distillation d'auto-attention profonde MiniLM~\cite{wang2020minilm}. Pour deux vecteurs $u$ et $v$, la similarité cosinus est~:
+\begin{equation}
+\mathrm{sim}(u, v) = \frac{u \cdot v}{\lVert u \rVert \, \lVert v \rVert}
+\label{eq:cosine}
+\end{equation}
+Les plongements denses généralisent aux reformulations synonymiques (par exemple «~successive invalid
+entries~» et «~consecutive incorrect passwords~») là où la représentation lexicale creuse échoue par
+absence de recouvrement de vocabulaire. Ce gain de rappel s'accompagne toutefois d'un risque documenté~:
+une similarité cosinus élevée ne distingue pas une paraphrase véritable d'une inversion de polarité, les
+deux partageant l'essentiel du vocabulaire de surface. Deux garde-fous complémentaires ont donc été ajoutés
+en aval du score de similarité~:
+\begin{itemize}
+  \item \textbf{Garde de négation}~: détection de jetons de polarité inversée (\textit{not}, \textit{never},
+  \textit{cannot}) présents dans l'un des deux énoncés et absents de l'autre~;
+  \item \textbf{Garde SLA/numérique}~: détection de valeurs numériques divergentes malgré un
+  recouvrement lexical élevé (par exemple «~24 hours~» contre «~30 days~»).
+\end{itemize}
+Dans l'application, une paire est proposée à partir d'un score de 0,60 (\textit{review needed}) et qualifiée de
+\textit{possible duplicate} à partir de 0,75. Une paire déclenchant un garde-fou est reclassée \textit{related but
+different}, quel que soit son score de similarité brut --- un choix de conception qui privilégie
+explicitement la prudence (éviter un faux positif dangereux) au détriment du rappel brut du modèle
+d'embeddings seul.
+
+\section{Stratégie et métriques d'évaluation}
+\label{sec:metriques}
+Le déséquilibre de classes observé dans les données (section~\ref{sec:donnees_g2})
+impose de ne jamais interpréter l'exactitude (\textit{accuracy}) seule. La métrique de synthèse retenue
+pour arbitrer entre modèles est le Macro-F1, moyenne non pondérée du F1-score par classe~:
+\begin{equation}
+\mathrm{F1}_c = \frac{2 \cdot P_c \cdot R_c}{P_c + R_c}, \qquad
+\mathrm{MacroF1} = \frac{1}{2}\bigl(\mathrm{F1}_{\FR} + \mathrm{F1}_{\NFR}\bigr)
+\label{eq:macrof1}
+\end{equation}
+où $P_c$ et $R_c$ désignent respectivement la précision et le rappel pour la classe $c$. Le Macro-F1 pénalise
+un modèle qui sacrifierait la classe minoritaire (\NFR) pour maximiser l'exactitude globale sur la classe
+majoritaire --- un risque réel documenté avec le modèle majoritaire trivial (chapitre~\ref{chap:experimentation}).
+Pour la calibration de probabilité, deux métriques complémentaires sont utilisées~: le score de Brier
+(erreur quadratique moyenne entre probabilité prédite et étiquette réelle) et l'erreur de calibration
+attendue (\textsc{ece}), qui mesure l'écart entre confiance déclarée et fréquence réelle de succès sur des
+bacs de confiance, selon le protocole établi par Guo et al. pour l'évaluation de la calibration des modèles
+de classification~\cite{guo2017calibration}. Enfin, la latence d'inférence par exigence (en millisecondes, mesurée sur \textsc{cpu})
+est systématiquement rapportée aux côtés de l'exactitude, car un gain de précision obtenu au prix d'un
+facteur de latence de plusieurs dizaines ne constitue pas un gain inconditionnel pour un usage interactif.
+
+\section*{Conclusion du chapitre}
+Les trois tâches de traitement du langage naturel de ReqMind~AI reposent sur des fondements mathématiques
+distincts --- représentation lexicale pondérée et marge maximale, règles lexicales explicables, similarité
+vectorielle dense avec garde-fous linguistiques --- choisis pour leur interprétabilité autant que pour leur
+performance brute. Le chapitre suivant applique ce cadre méthodologique aux données du
+projet et en rapporte les résultats mesurés.

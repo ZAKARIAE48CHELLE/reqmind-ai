@@ -1,0 +1,469 @@
+\chapter{Expérimentations, résultats et discussion}
+\label{chap:experimentation}
+
+\section*{Introduction du chapitre}
+Ce chapitre rapporte le protocole expérimental suivi et les résultats mesurés pour les trois tâches de
+traitement du langage naturel du système. Il présente d'abord une étude préliminaire sur le
+corpus PROMISE, puis les données d'entraînement et la préparation des modèles du système final, les résultats de
+classification, de détection d'ambiguïté et de similarité sémantique, et enfin les limites de l'ensemble.
+
+\section{Environnement expérimental}
+Les modèles \textsc{svm} ont été entraînés et évalués localement sous Python~3.13.7, sur un poste sans
+accélération GPU~; les latences rapportées en section~\ref{sec:compromis} sont mesurées sur \textsc{cpu}.
+Le réglage fin de DeBERTa-v3-small a été réalisé sur Google Colab avec un GPU T4, en précision FP32, puis le
+modèle a été rapatrié pour une inférence locale. Aucune \textsc{api} payante n'intervient dans le traitement
+des exigences.
+
+\section{Étude préliminaire sur le corpus PROMISE}
+\label{sec:donnees_g1}
+Une étude préliminaire a été menée sur le corpus académique \textbf{PROMISE} (\textit{Predictor
+Models in Software Engineering}), constitué par Cleland-Huang et al.~\cite{clelandhuang2007} à partir de
+969 exigences extraites de 47 spécifications logicielles distinctes, réparties en 444 exigences
+fonctionnelles (45,82\,\%) et 525 non fonctionnelles (54,18\,\%, elles-mêmes ventilées en onze
+sous-catégories qualité telles que Sécurité, Usabilité ou Performance). Le corpus a été partitionné de
+façon stratifiée et déterministe (graine 42) en 678 exemples d'entraînement, 145 de validation et 146 de
+test, avec une vérification programmatique de l'absence de recouvrement textuel exact entre partitions.
+
+Cinq architectures ont été comparées sur ce corpus suivant un protocole strict (entraînement sur
+la partition d'entraînement uniquement, réglage d'hyperparamètres sur la partition de validation, évaluation unique sur
+la partition de test), puis soumises à une validation croisée inter-projets (\texttt{GroupKFold}, 5 plis par
+identifiant de projet) destinée à mesurer la généralisation à un projet logiciel totalement inédit. Le
+tableau~\ref{tab:g1_resultats} résume les résultats obtenus.
+
+\begin{table}[H]
+\centering
+\caption{Résultats de classification sur le corpus PROMISE (test $N=146$)}
+\label{tab:g1_resultats}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{3.1cm}@{}}
+\toprule
+\textbf{Modèle} & \textbf{Exactitude (test)} & \textbf{Macro-F1 (test)} & \textbf{Macro-F1 inter-projets} \\
+\midrule
+Baseline majoritaire & 54,11\,\% & 0,3511 & --- \\
+Embeddings MiniLM figés + LogReg & 85,62\,\% & 0,8558 & 0,7879 $\pm$ 0,0712 \\
+\textsc{tf-idf} + Régression logistique & 91,78\,\% & 0,9168 & 0,7016 $\pm$ 0,0283 \\
+\textsc{tf-idf} + SVM linéaire & 91,78\,\% & 0,9168 & 0,7026 $\pm$ 0,0135 \\
+\textbf{SetFit~\cite{tunstall2022setfit} (MiniLM fine-tuné par contraste)} & \textbf{92,47\,\%} & \textbf{0,9242} & \textbf{0,8068 $\pm$ 0,0683} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le résultat marquant de cette étude est l'écart entre l'évaluation sur partition de test
+classique et l'évaluation inter-projets~: le \textsc{tf-idf} chute de 91,7\,\% à 70,2\,\% (perte de
+21,5~points) lorsqu'il est confronté à un projet absent de son entraînement, parce qu'il mémorise des
+marqueurs lexicaux spécifiques à chaque projet (par exemple «~patient~», «~traffic~», «~grid~») plutôt que
+l'intention sémantique sous-jacente. SetFit, entraîné par apprentissage contrastif de phrases, ne perd que
+11,8~points (92,4\,\% $\to$ 80,7\,\%), ce qui en faisait le modèle le plus robuste de cette étude.
+Ces résultats établissent la nécessité de tester un modèle hors de son corpus d'entraînement. SetFit n'a pas
+été réentraîné sur le jeu élargi décrit ci-après et ne fait pas partie des modèles du système final.
+
+\section{Données d'entraînement du système final}
+\label{sec:donnees_g2}
+Cette section décrit le jeu de données sur lequel reposent les modèles du système final~: son origine, son
+nettoyage, sa partition, l'équilibre de ses classes et ses limites. Les effectifs ont été recalculés
+directement sur les données.
+
+\subsection{Origine, langue et contenu}
+Le système final repose sur un jeu de données élargi comptant 6\,117 exigences brutes, rédigées en anglais.
+Chaque entrée associe le texte d'une exigence à une étiquette binaire, \FR ou \NFR, sans sous-catégorie de
+qualité ni identifiant du projet d'origine. Le jeu recoupe partiellement le corpus PROMISE
+(section~\ref{sec:donnees_g1})~: à la casse et aux espaces près, 198 des 968 textes distincts de PROMISE y
+figurent. La provenance des autres exigences et le protocole d'étiquetage ne sont pas documentés dans le
+jeu de données, ce qui constitue une limite.
+
+Les formulations suivent les conventions du domaine~: sur les 5\,936 exigences conservées après nettoyage, 5\,390
+(90,80\,\%) contiennent le modal \textit{shall}, 302 (5,09\,\%) une négation telle que \textit{not} ou
+\textit{without}, et 455 (7,67\,\%) au moins un chiffre. Le tableau~\ref{tab:exemples_donnees} en donne
+quelques exemples, tirés de la partition d'entraînement.
+
+\begin{table}[H]
+\centering
+\caption{Exemples d'exigences de la partition d'entraînement}
+\label{tab:exemples_donnees}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{11.6cm}c@{}}
+\toprule
+\textbf{Exigence (texte original)} & \textbf{Étiquette} \\
+\midrule
+\textit{Users shall be able to send messages to each other.} & \FR \\
+\textit{The system shall allow exporting transcripts as HTML files.} & \FR \\
+\textit{User interface screens shall respond to user inputs within 5 seconds.} & \NFR \\
+\textit{System shall encrypt transactions to protect them from unauthorized interception.} & \NFR \\
+\textit{The product shall have a conservative and professional appearance.} & \NFR \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Nettoyage et prétraitement}
+Trois filtres ont été appliqués successivement, la comparaison des textes ignorant la casse et les espaces
+multiples. Ont été écartées 31 entrées sans étiquette, puis 50 entrées correspondant à 25 textes
+présents à la fois sous les étiquettes \FR et \NFR, enfin 100 répétitions d'un texte déjà présent avec la
+même étiquette. Il reste 5\,936 exigences uniques. Les textes contradictoires ont été exclus
+plutôt que réétiquetés, faute de critère objectif pour trancher.
+
+Le prétraitement reste volontairement minimal~: les négations, les modaux et les valeurs numériques sont
+conservés, car ils portent le sens de l'exigence, et aucun mot vide n'est supprimé. Les modèles
+\textsc{svm} reçoivent le texte mis en minuscules puis vectorisé par \textsc{tf-idf}
+(équation~\eqref{eq:tfidf}). DeBERTa-v3-small reçoit le texte original, découpé par son propre
+tokeniseur avec une longueur maximale de 96~tokens~; l'exigence la plus longue en compte 64, de sorte
+qu'aucune n'est tronquée.
+
+\subsection{Partitions et équilibre des classes}
+Les 5\,936 exigences ont été partitionnées de façon stratifiée et déterministe (graine 42) en 4\,748
+exemples (80\,\%) destinés au développement des modèles et 1\,188 exemples (20\,\%) de test. Pour l'entraînement du
+Transformer, 950 exemples ont ensuite été isolés des 4\,748 comme partition de validation, les 3\,798
+restants servant à l'entraînement. Le tableau~\ref{tab:partitions_donnees} et la
+figure~\ref{fig:donnees_entrainement} en présentent la composition.
+
+\begin{table}[H]
+\centering
+\caption{Composition des partitions du jeu de données élargi}
+\label{tab:partitions_donnees}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Partition} & \textbf{Exigences} & \textbf{Part du total} & \textbf{\FR} & \textbf{\NFR} \\
+\midrule
+Entraînement & 3\,798 & 63,98\,\% & 2\,495 (65,69\,\%) & 1\,303 (34,31\,\%) \\
+Validation & 950 & 16,00\,\% & 624 (65,68\,\%) & 326 (34,32\,\%) \\
+Test & 1\,188 & 20,01\,\% & 780 (65,66\,\%) & 408 (34,34\,\%) \\
+\midrule
+\textbf{Total} & \textbf{5\,936} & \textbf{100\,\%} & \textbf{3\,899 (65,68\,\%)} & \textbf{2\,037 (34,32\,\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/donnees_entrainement.png}
+\caption{Jeu de données élargi~: (a) répartition des classes par partition~; (b) distribution de la longueur
+des exigences par classe ($N=5\,936$).}
+\label{fig:donnees_entrainement}
+\end{figure}
+
+Les exigences fonctionnelles sont près de deux fois plus nombreuses que les non fonctionnelles, et la
+stratification maintient cette proportion dans les trois partitions. Ce déséquilibre justifie le recours au
+Macro-F1 en complément de l'exactitude et la pondération des classes du \textsc{svm} optimisé
+(chapitre~\ref{chap:methodes}). La longueur, en revanche, ne distingue pas les classes~: la
+médiane est de 14~mots pour chacune, et la moitié des exigences compte entre 11 et 17~mots.
+
+Aucun texte n'est commun à deux partitions, à la casse et aux espaces près. Les deux modèles \textsc{svm}
+livrés ont été ajustés sur les 4\,748 exemples, et DeBERTa-v3-small sur les 3\,798 de la partition
+d'entraînement. La partition de test a servi à un premier comparatif de modèles classiques, où le
+\textsc{svm} de référence atteint 89,56\,\% d'exactitude (124 erreurs)~; elle n'a été utilisée ni pour
+optimiser le \textsc{svm} calibré, ni pour régler DeBERTa-v3-small, et ces deux modèles n'y ont pas été évalués.
+
+\subsection{Limites des données}
+Certaines étiquettes restent discutables~: l'exigence \textit{«~The administrator shall have the ability to
+edit a user's system access properties~»} est par exemple étiquetée \NFR, alors qu'elle décrit une
+capacité du système. De telles étiquettes bornent l'exactitude atteignable. Par ailleurs, en l'absence
+d'identifiant de projet, la séparation des partitions par projet n'a pas pu être contrôlée~: les résultats
+obtenus sur ces partitions peuvent donc surestimer la généralisation à un projet inédit, d'où l'intérêt du
+banc d'essai humain (section~\ref{sec:resultats_banc1}).
+
+\section{Préparation et calibration du SVM optimisé}
+Le Modèle~2 (\textsc{svm} optimisé) a fait l'objet d'un audit de réconciliation en six points, tous validés
+(recalcul des métriques depuis les prédictions hors-pli (\textsc{oof}), réconciliation entre décision de marge brute et
+décision calibrée, vérification de l'absence de fuite entre calibration et test scellé, audit de
+quasi-doublons, régénération des figures, reproductibilité de l'artefact sauvegardé). Cet audit a mis en
+évidence que la décision calibrée par échelonnage de Platt (équation~\eqref{eq:platt}) et la décision par
+marge brute (équation~\eqref{eq:svm_decision}) ne produisent pas les mêmes métriques sur le même modèle~:
+la décision brute, pondérée \texttt{balanced}, maximise le rappel de la classe minoritaire (\NFR~: 82,20\,\%)
+tandis que la décision calibrée reflète la prévalence réelle des classes et réduit les fausses alertes sur
+la classe majoritaire. La calibration elle-même atteint un score de Brier de 0,0884 et une erreur de
+calibration attendue de 2,10\,\%, indiquant que les probabilités produites restent proches de la diagonale
+idéale de fiabilité (figure~\ref{fig:calibration}), avec un écart plus marqué autour de 0,45.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/calibration_svm.png}
+\caption{Diagramme de fiabilité du \textsc{svm} optimisé calibré (validation croisée à 5 plis, $N=4\,748$).}
+\label{fig:calibration}
+\end{figure}
+
+En validation croisée à cinq plis sur les 4\,748 exemples, le \textsc{svm} de référence atteint 87,99\,\%
+d'exactitude (Macro-F1 86,42\,\%), contre 87,91\,\% (86,58\,\%) pour le \textsc{svm} optimisé avant calibration
+et 87,74\,\% (86,16\,\%) après calibration. L'optimisation n'améliore donc pas l'exactitude sur ce corpus~; son
+apport réside dans des probabilités exploitables et dans le rappel \NFR{} de la décision brute.
+
+Cet audit a également permis de définir un seuil d'incertitude opérationnel~: au seuil $\tau = 0{,}65$, 525
+exigences (11,06\,\% de l'échantillon hors-pli) sont signalées pour revue humaine prioritaire, avec un taux
+d'erreur de 45,71\,\% sur ce lot signalé contre seulement 8,10\,\% sur le lot accepté (accuracy de
+91,90\,\% sur les prédictions acceptées). Ce résultat justifie directement la conception du flux de revue
+humaine du chapitre~\ref{chap:architecture}~: plutôt que d'accepter aveuglément toute prédiction, le
+système isole explicitement la tranche d'exigences où l'intervention humaine apporte le plus de valeur. Un
+audit de quasi-doublons par indice de Jaccard ($\ge 0{,}85$) a par ailleurs révélé 42 paires proches entre
+les partitions d'entraînement et de test, dont deux incohérences d'étiquetage documentées (la même
+formulation reçoit une étiquette \FR{} dans une partition et \NFR{} dans l'autre). Conformément au
+protocole d'évaluation, ces incohérences n'ont pas été corrigées rétroactivement dans le jeu de test
+officiel~; elles sont consignées ici comme une limite intrinsèque du jeu de données.
+
+\section{Résultats de classification --- banc d'essai humain (60 exemples)}
+\label{sec:resultats_banc1}
+Le premier banc d'essai est un jeu de 60 exigences rédigées à la main pour le test (30
+\FR, 30 \NFR), dont 31 jugées faciles et 29 difficiles. Aucune n'est reprise du corpus d'entraînement. Ce jeu n'a jamais été utilisé pour l'entraînement ou le réglage
+d'hyperparamètres d'aucun des trois modèles. Le tableau~\ref{tab:banc1} rapporte les résultats complets.
+
+\begin{table}[H]
+\centering
+\caption{Résultats sur le banc d'essai humain (60 exemples, 30 \FR / 30 \NFR)}
+\label{tab:banc1}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{SVM de référence} & \textbf{SVM optimisé calibré} & \textbf{DeBERTa-v3-small} \\
+\midrule
+Exactitude & 76,67\,\% (46/60) & 80,00\,\% (48/60) & \textbf{96,67\,\% (58/60)} \\
+Macro-F1 & 76,64\,\% & 79,80\,\% & \textbf{96,67\,\%} \\
+Précision \FR & 75,00\,\% & 75,00\,\% & \textbf{96,67\,\%} \\
+Rappel \FR & 80,00\,\% & 90,00\,\% & \textbf{96,67\,\%} \\
+F1 \FR & 77,42\,\% & 81,82\,\% & \textbf{96,67\,\%} \\
+Précision \NFR & 78,57\,\% & 87,50\,\% & \textbf{96,67\,\%} \\
+Rappel \NFR & 73,33\,\% & 70,00\,\% & \textbf{96,67\,\%} \\
+F1 \NFR & 75,86\,\% & 77,78\,\% & \textbf{96,67\,\%} \\
+Erreurs totales & 14 & 12 & \textbf{2} \\
+Latence moyenne / exigence & \textbf{0,46~ms} & \textbf{0,35~ms} & 14,66~ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Métrique par métrique, DeBERTa-v3-small domine sur chacun des huit indicateurs de qualité de classification
+(exactitude, Macro-F1, précision et rappel par classe), avec un gain de 20,00~points d'exactitude et
+20,03~points de Macro-F1 par rapport au SVM de référence, ainsi qu'une réduction de 85,7\,\% du nombre
+d'erreurs absolu (de 14 à 2 sur 60). Le SVM de référence et le SVM optimisé, en revanche, dominent sur la
+latence d'inférence, d'un facteur de 32 à 42. Les matrices de confusion mesurées confirment cette
+hiérarchie~: le SVM de référence confond 6 exigences \FR{} avec \NFR{} et 8 \NFR{} avec \FR{}~; le SVM
+optimisé réduit ces confusions à 3 et 9 respectivement~; DeBERTa-v3-small ne commet qu'une seule erreur
+dans chaque direction.
+
+La taille réduite du banc impose toutefois une lecture prudente~: l'intervalle de confiance de Wilson à
+95\,\% s'étend de 88,6\,\% à 99,1\,\% pour DeBERTa-v3-small, et de 68,2\,\% à 88,2\,\% pour le \textsc{svm}
+optimisé. L'ordre de grandeur de l'écart compte donc davantage que sa valeur exacte.
+
+\section{Résultats de classification --- partition de validation (950 exemples)}
+\label{sec:resultats_banc2}
+Le second banc d'essai est la partition de validation de 950 exemples (624 \FR, 326 \NFR). Pour que la
+comparaison soit équitable, les trois modèles y sont évalués après un entraînement limité aux 3\,798
+exemples restants. Le tableau~\ref{tab:banc2} en rapporte les résultats.
+
+\begin{table}[H]
+\centering
+\caption{Résultats sur la partition de validation, modèles entraînés sur 3\,798 exemples ($N=950$)}
+\label{tab:banc2}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{SVM de réf.} & \textbf{SVM optimisé} & \textbf{DeBERTa-v3-small} \\
+\midrule
+Exactitude & 87,47\,\% (831/950) & 86,63\,\% (823/950) & \textbf{89,16\,\% (847/950)} \\
+Macro-F1 & 85,90\,\% & 85,25\,\% & \textbf{88,05\,\%} \\
+F1 \FR & 90,61\,\% & 89,77\,\% & \textbf{91,69\,\%} \\
+F1 \NFR & 81,20\,\% & 80,73\,\% & \textbf{84,42\,\%} \\
+Rappel \NFR & 78,83\,\% & 81,60\,\% & \textbf{85,58\,\%} \\
+Erreurs totales & 119 & 127 & \textbf{103} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le \textsc{svm} optimisé figure ici avec sa décision par marge brute~; sa version calibrée, entraînée dans les
+mêmes conditions, obtient 87,05\,\% d'exactitude et 85,50\,\% de Macro-F1. DeBERTa-v3-small arrive en tête sur
+toutes les métriques, avec 1,69~point d'exactitude et 2,15~points de Macro-F1 d'avance sur le \textsc{svm} de
+référence. Le gain se concentre sur la classe minoritaire~: 279 exigences \NFR{} sur 326 sont retrouvées,
+contre 257 pour le \textsc{svm} de référence. La figure~\ref{fig:cm_deberta} détaille ses 103 erreurs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/confusion_deberta.png}
+\caption{Matrice de confusion de DeBERTa-v3-small sur la partition de validation ($N=950$).}
+\label{fig:cm_deberta}
+\end{figure}
+
+Les erreurs se répartissent entre 56 exigences \FR{} classées \NFR{} et 47 \NFR{} classées \FR. La
+figure~\ref{fig:courbes_deberta} retrace l'évolution du modèle au fil des époques.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/courbes_deberta.png}
+\caption{Perte et F1-score de DeBERTa-v3-small sur la partition de validation, par époque. Le dernier point
+correspond à la réévaluation du meilleur modèle.}
+\label{fig:courbes_deberta}
+\end{figure}
+
+Le Macro-F1 culmine à la troisième époque, alors que la perte de validation remonte dès la suivante, signe
+d'un début de surapprentissage~; le meilleur modèle a donc été restauré en fin d'entraînement. Comme cette
+sélection s'appuie sur la même partition, le score de DeBERTa-v3-small y est légèrement optimiste.
+
+\textbf{Précaution d'évaluation.} Les \textsc{svm} livrés dans l'application ont été réentraînés sur la totalité
+des 4\,748 exemples, partition de validation comprise. Évalués sur ces 950 exemples, ils affichent 99,37\,\%
+et 99,68\,\% d'exactitude, mais ces scores mesurent la restitution d'exemples déjà vus et non une capacité de
+généralisation. Ils sont donc écartés de la comparaison. L'écart de plus de 11~points avec le
+tableau~\ref{tab:banc2} illustre l'effet d'une fuite de données sur une évaluation.
+
+Les deux bancs d'essai désignent ainsi le même modèle, avec une avance variable~: 1,69~point sur la
+partition issue du corpus et 20,00~points sur les exigences rédigées indépendamment. Les \textsc{svm} perdent
+de 7 à 11~points en changeant de banc, ce qui rejoint le constat de l'étude préliminaire
+(section~\ref{sec:donnees_g1}) sur la sensibilité des représentations lexicales au vocabulaire du corpus.
+
+\subsection{Études de cas d'erreurs}
+Trois erreurs relevées dans les prédictions illustrent ces limites. Sur le banc humain, l'exigence
+\textit{«~The service shall process at least 750 payment requests per minute.~»} (\NFR, performance) est
+classée \FR{} par les deux \textsc{svm} (scores de 0,59 et 0,62)~: le verbe d'action l'emporte sur la contrainte
+de débit. À l'inverse, \textit{«~The system shall lock a user account after six unsuccessful authentication
+attempts.~»} (\FR) est classée \NFR{} (0,59 et 0,79), sans doute en raison d'un vocabulaire associé à la
+sécurité.
+
+Sur la partition de validation, DeBERTa-v3-small classe \FR, avec une confiance de 0,99, l'exigence
+\textit{«~The system shall validate email address existence.~»}, étiquetée \NFR{} dans le corpus. La prédiction
+paraît ici plus plausible que l'étiquette, ce qui suggère qu'une partie des erreurs mesurées provient du
+bruit d'annotation. Ces cas justifient la revue humaine décrite au chapitre~\ref{chap:architecture}.
+
+\section{Résultats de détection d'ambiguïté}
+\label{sec:resultats_ambiguite}
+Le moteur de règles a été évalué sur un jeu étalon d'ambiguïté (85 exigences~: 59
+ambiguës, 26 claires). Le tableau~\ref{tab:ambiguite} rapporte les résultats au niveau de la phrase
+(l'exigence contient-elle au moins une ambiguïté) et au niveau du span (les offsets et la phrase détectés
+correspondent-ils exactement à l'annotation de référence).
+
+\begin{table}[H]
+\centering
+\caption{Résultats de détection d'ambiguïté sur le jeu étalon (N=85)}
+\label{tab:ambiguite}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Métrique} & \textbf{Niveau phrase} & \textbf{Niveau span} \\
+\midrule
+Précision & 100,00\,\% & 100,00\,\% \\
+Rappel & 100,00\,\% & 100,00\,\% \\
+F1 & 100,00\,\% & 100,00\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ce score parfait doit être interprété avec prudence. Le jeu étalon d'ambiguïté n'est pas
+une annotation humaine intégralement indépendante~: sur ses 85 exemples, 30 ont été rédigés à la main et 55
+ont été générés par un gabarit paramétrique (\textit{«~component~\{i\}~operates~\{terme\}...~»}), comme
+documenté dans la fiche descriptive des données (\textit{data card}) du projet. Un moteur de règles explicites
+obtient mécaniquement un score parfait sur des exemples engendrés par le gabarit même qui a servi à
+vérifier sa couverture lexicale~: ce résultat valide donc surtout la couverture des règles sur leur propre
+lexique de référence, et non la capacité du moteur à généraliser à une rédaction humaine totalement
+indépendante. Une évaluation sur un corpus d'ambiguïté intégralement rédigé et annoté par un second relecteur
+indépendant reste nécessaire avant de pouvoir revendiquer ce score de 100\,\% comme une mesure de
+performance en conditions réelles (cf. section~\ref{sec:limites}).
+
+\section{Résultats de similarité sémantique}
+\label{sec:resultats_similarite}
+Trois configurations ont été comparées sur un jeu étalon de doublons (55 paires~:
+26 doublons véritables, 29 distincts ou \textit{hard negatives}), avec un balayage de seuil de similarité
+sur l'intervalle $[0{,}50\,;\,0{,}95]$. Le tableau~\ref{tab:similarite} rapporte, pour chaque configuration,
+les résultats obtenus à son seuil optimal~; précision, rappel et F1 portent sur la classe «~doublon~».
+
+\begin{table}[H]
+\centering
+\caption{Résultats de similarité sémantique sur le jeu étalon de doublons (N=55 paires)}
+\label{tab:similarite}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Configuration} & \textbf{Seuil opt.} & \textbf{Exactitude} & \textbf{F1} & \textbf{Précision} & \textbf{Rappel} \\
+\midrule
+\textsc{tf-idf} cosinus (référence) & 0,50 & 45,45\,\% & 0,00\,\% & 0,00\,\% & 0,00\,\% \\
+MiniLM brut & 0,65 & 52,73\,\% & 66,67\,\% & 50,00\,\% & \textbf{100,00\,\%} \\
+\textbf{MiniLM + garde-fous} & \textbf{0,65} & \textbf{58,18\,\%} & \textbf{69,33\,\%} & \textbf{53,06\,\%} & \textbf{100,00\,\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le \textsc{tf-idf} échoue totalement (F1 de 0\,\%) parce que les doublons véritables du jeu étalon sont
+précisément construits sur des reformulations synonymiques sans recouvrement lexical suffisant (par
+exemple «~PDF and Excel formats~» contre «~PDF and XLSX formats~»). Les plongements denses MiniLM
+atteignent un rappel parfait (100\,\%) mais au prix d'une précision de seulement 50\,\%, parce qu'une
+similarité cosinus élevée ne distingue pas, à elle seule, une paraphrase véritable d'une inversion de
+polarité ou d'un conflit numérique~: par exemple, la paire «~the system shall store unencrypted customer
+credit card details~» / «~the system shall \emph{not} store unencrypted customer credit card details~»
+obtient une similarité cosinus brute de 0,904, malgré une obligation strictement opposée. L'ajout des
+garde-fous de négation et de conflit SLA/numérique (section~\ref{sec:methode_similarite}) relève la
+précision à 53,06\,\% sans sacrifier le rappel, portant le F1 global à 69,33\,\%. Ce gain reste modeste~:
+23 des 29 paires distinctes sont encore proposées à tort, contre 26 sans garde-fous. Le moteur convient donc
+à une présélection soumise à validation humaine, non à une décision automatique. Les garde-fous sont conservés
+parce qu'ils visent l'erreur la plus dangereuse pour un outil d'ingénierie des exigences, à savoir rapprocher
+deux obligations contradictoires.
+
+\section{Compromis computationnels et recommandation de déploiement}
+\label{sec:compromis}
+Le tableau~\ref{tab:compromis} synthétise les compromis mesurés entre les trois modèles de classification.
+
+\begin{table}[H]
+\centering
+\caption{Compromis computationnels entre les trois classifieurs}
+\label{tab:compromis}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Dimension} & \textbf{SVM de référence} & \textbf{SVM optimisé} & \textbf{DeBERTa-v3-small} \\
+\midrule
+Latence \textsc{cpu} (banc humain) & 0,46~ms & 0,35~ms & 14,66~ms \\
+Taille sur disque & $\approx$0,35~Mo & $\approx$1,8~Mo & $\approx$541~Mo \\
+Mémoire vive & $<$50~Mo & $<$80~Mo & $\approx$650~Mo \\
+Exactitude, banc humain & 76,67\,\% & 80,00\,\% & \textbf{96,67\,\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ce compromis latence/robustesse motive la recommandation de déploiement hybride retenue pour le système~:
+le SVM optimisé calibré pour un retour instantané pendant la frappe dans un éditeur interactif, et
+DeBERTa-v3-small pour les audits de conformité par lot et les validations formelles où l'exactitude prime
+sur le temps de réponse. Aucun des deux modèles n'a été écarté au profit de l'autre, précisément parce
+qu'ils répondent à des contraintes opérationnelles différentes et non comparables sur un seul axe.
+
+\section{Discussion et limites scientifiques}
+\label{sec:limites}
+\label{sec:discussion_g2}
+Plusieurs limites, documentées de façon systématique dans le projet, doivent être rappelées avant toute
+généralisation des résultats ci-dessus.
+
+\textbf{Abstraction binaire.} La classification \FR/\NFR force un choix unique là où une exigence peut
+légitimement combiner les deux aspects --- par exemple \textit{«~the system shall authenticate users via
+OAuth~2.0 within 300~ms~»} combine une capacité fonctionnelle et une contrainte de latence. Le système ne
+prédit aucune sous-catégorie fine de \NFR{} selon les caractéristiques de qualité logicielle normalisées
+par \textsc{iso/iec}~25010~\cite{isoiec25010} (sécurité, performance, disponibilité, etc.), bien que le
+corpus PROMISE en distingue onze.
+
+\textbf{Biais lexical des modèles à sac de mots.} Comme détaillé en section~\ref{sec:resultats_banc2}, les
+modèles \textsc{svm} dépendent du vocabulaire de leur corpus d'entraînement et perdent de 7 à 11~points sur le
+banc humain indépendant.
+
+\textbf{Coût d'inférence du Transformer.} DeBERTa-v3-small, bien que supérieur en généralisation, nécessite
+une latence environ 40 fois supérieure à celle du \textsc{svm} optimisé et une empreinte disque d'environ 541~Mo, ce qui limite son usage en
+l'état sur un dispositif à ressources contraintes sans quantization (par exemple INT8 ou export ONNX, non
+réalisés dans ce projet).
+
+\textbf{Angles morts du moteur d'ambiguïté.} Le filtrage par lexique ne distingue pas un terme flagué d'un
+terme technique légitime contenant la même chaîne (par exemple \textit{«~fast Fourier transform~»} ou
+\textit{«~high-speed bus~»}), et ne détecte aucune ambiguïté purement syntaxique telle qu'un rattachement
+prépositionnel incertain. De plus, comme discuté en section~\ref{sec:resultats_ambiguite}, le score de
+100\,\% mesuré repose en partie sur un jeu d'évaluation généré par gabarit.
+
+\textbf{Similarité sémantique et équivalence logique.} Une similarité cosinus élevée indique une proximité
+dans l'espace vectoriel d'un encodeur, non une équivalence logique démontrée~; les garde-fous réduisent mais
+n'éliminent pas ce risque, comme en témoigne le F1 global de 69,33\,\% encore loin de l'exhaustivité.
+
+\textbf{Désaccord inter-annotateurs.} La littérature du domaine rapporte un désaccord significatif entre
+experts humains sur la frontière \FR/\NFR (coefficient $\kappa$ de Cohen typiquement compris entre 0,65 et
+0,80), ce qui invite à traiter tout benchmark \FR/\NFR, y compris ceux de ce projet, comme indicatif plutôt
+qu'absolu.
+
+\textbf{Portée linguistique et fonctionnelle.} Le système ne traite que l'anglais~; le support du français,
+envisagé comme extension, n'a pas été implémenté. La détection de contradiction inter-exigences
+par inférence en langage naturel (\textsc{nli}) n'a volontairement pas été livrée~: sans réglage fin propre au
+domaine, le risque de faux positifs d'un modèle générique sur des spécifications techniques a été jugé trop
+élevé.
+
+\section*{Conclusion du chapitre}
+L'évaluation place DeBERTa-v3-small en tête sur les deux bancs d'essai (96,67\,\% contre 76,67 et 80,00\,\% sur
+le banc humain~; 89,16\,\% contre 87,47 et 86,63\,\% sur la partition de validation), au prix d'une latence
+environ 40 fois supérieure à celle du \textsc{svm} optimisé, qui reste adapté à l'usage interactif. La détection d'ambiguïté
+atteint un score parfait dont la portée doit être relativisée au regard de la nature partiellement
+synthétique du jeu d'évaluation disponible, et la similarité sémantique, bien qu'améliorée par des
+garde-fous linguistiques explicites, reste la tâche la moins mature du système. Le chapitre suivant décrit
+la mise en œuvre logicielle qui intègre ces trois composantes et la suite de tests qui les valide.

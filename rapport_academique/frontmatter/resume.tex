@@ -1,0 +1,66 @@
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+L'ingénierie des exigences logicielles souffre de trois défauts récurrents~: la confusion entre exigences
+fonctionnelles (\FR) et non-fonctionnelles (\NFR), l'ambiguïté lexicale des formulations (contraire à la
+norme IEEE~830) et la redondance de spécifications quasi-dupliquées. \textbf{ReqMind AI} est un système local
+de traitement automatique du langage naturel qui assiste l'ingénieur des exigences en automatisant
+l'ingestion, la segmentation à offsets caractères préservés, la classification \FR/\NFR, la détection
+d'ambiguïté et le classement de doublons sémantiques, au sein d'un flux de revue humaine auditable
+(\emph{Human-in-the-Loop}) et d'un export traçable multi-format.
+
+Trois classifieurs ont été entraînés et comparés~: un \textsc{svm} linéaire sur \textsc{tf-idf} de référence,
+un \textsc{svm} optimisé combinant n-grammes de mots et de caractères avec calibration de Platt, et un
+Transformer \textbf{DeBERTa-v3-small} finement ajusté par attention désenchevêtrée. Sur un banc d'essai de
+60 exigences annotées manuellement, DeBERTa-v3-small atteint une exactitude de \textbf{96,67\,\%} (Macro-F1
+96,67\,\%), contre 76,67\,\% pour le \textsc{svm} de référence et 80,00\,\% pour le \textsc{svm} optimisé.
+Sur une partition de validation de 950 exemples tenue à l'écart de l'entraînement des trois modèles,
+DeBERTa-v3-small conserve l'avantage avec un écart plus réduit (89,16\,\%, contre 87,47\,\% pour le \textsc{svm}
+de référence et 86,63\,\% pour le \textsc{svm} optimisé), au prix d'une latence nettement supérieure. Le moteur d'ambiguïté atteint 100\,\% de précision et de rappel
+sur le jeu étalon disponible (en partie généré par gabarit, donc à interpréter avec prudence), et le moteur
+de similarité sémantique, renforcé par des garde-fous de négation et de conflit numérique, atteint un
+F1-score de 69,33\,\% avec une précision de 53,06\,\%, alors que le \textsc{tf-idf} seul ne retrouve aucun doublon. L'ensemble du système est validé
+par une suite de 67 tests automatisés (66 réussis, 1 ignoré).
+
+Ce rapport documente l'architecture du pipeline, les fondements mathématiques des modèles retenus, le
+protocole expérimental suivi, les résultats mesurés et leurs
+limites, notamment la portée strictement binaire de la classification et l'absence de support du français
+dans la version livrée.
+
+\vspace{1em}
+\noindent\textbf{Mots-clés~:} traitement automatique du langage naturel, ingénierie des exigences,
+classification fonctionnelle/non-fonctionnelle, DeBERTa, SVM calibré, détection d'ambiguïté IEEE~830,
+similarité sémantique, revue humaine auditée.
+
+\vspace{2em}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Software requirements engineering suffers from three recurring defects: confusion between functional (\FR)
+and non-functional (\NFR) requirements, lexical ambiguity in wording (contrary to the IEEE~830 standard),
+and redundancy from near-duplicate specifications. \textbf{ReqMind AI} is a local natural language
+processing system that assists requirements engineers by automating ingestion, character-offset-preserving
+segmentation, \FR/\NFR classification, ambiguity detection and semantic duplicate ranking, within an
+auditable Human-in-the-Loop review workflow and a traceable multi-format export.
+
+Three classifiers were trained and compared: a baseline linear \textsc{svm} on \textsc{tf-idf} features, an
+optimized \textsc{svm} combining word and character n-grams with Platt calibration, and a fine-tuned
+\textbf{DeBERTa-v3-small} Transformer using disentangled attention. On a 60-example human-annotated
+benchmark, DeBERTa-v3-small reaches \textbf{96.67\,\%} accuracy (Macro-F1 96.67\,\%), against 76.67\,\% for
+the baseline \textsc{svm} and 80.00\,\% for the optimized \textsc{svm}. On a 950-example validation split
+held out from the training of all three models, DeBERTa-v3-small keeps a smaller lead (89.16\,\%, against
+87.47\,\% for the baseline \textsc{svm} and 86.63\,\% for the optimized \textsc{svm}), at the cost of a much higher latency. The
+ambiguity engine reaches 100\,\% precision and recall on the available gold set (partly template-generated,
+hence interpreted with caution), and the semantic similarity engine, reinforced by negation and numeric
+conflict guards, reaches a 69.33\,\% F1-score with 53.06\,\% precision, whereas \textsc{tf-idf} alone finds no duplicate. The
+whole system is validated by a suite of 67 automated tests (66 passed, 1 skipped).
+
+This report documents the pipeline architecture, the mathematical foundations of the retained models, the
+experimental protocol, the measured results and their
+limitations, notably the strictly binary scope of classification and the absence of French-language support
+in the delivered version.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} natural language processing, requirements engineering, functional/non-functional
+classification, DeBERTa, calibrated SVM, IEEE~830 ambiguity detection, semantic similarity, auditable human
+review.

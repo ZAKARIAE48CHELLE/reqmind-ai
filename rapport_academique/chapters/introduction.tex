@@ -1,0 +1,49 @@
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+
+L'ingénierie des exigences (\textit{Requirements Engineering}) constitue la phase fondatrice de tout cycle
+de développement logiciel~: c'est à ce stade que sont fixées, en langage naturel non contraint, les
+attentes fonctionnelles et les contraintes de qualité du système à construire. Or cette liberté
+rédactionnelle a un coût. Des spécifications incomplètes, ambiguës ou mal interprétées se
+répercutent sur la conception, le développement et les tests, et les exigences non fonctionnelles, souvent
+dispersées dans les documents, sont particulièrement exposées à une identification tardive~\cite{clelandhuang2007}.
+
+Trois défauts reviennent systématiquement dans les documents de spécification rédigés par des équipes
+distribuées. Premièrement, la confusion taxonomique entre exigence fonctionnelle (\FR, ce que le système
+doit faire) et exigence non fonctionnelle (\NFR, avec quelle qualité, sous quelles contraintes) conduit à
+des choix d'architecture erronés et à une mauvaise estimation de la charge de développement.
+Deuxièmement, l'ambiguïté lexicale et syntaxique --- des formulations comme «~le système doit répondre
+rapidement~» ou «~l'interface doit être conviviale~» --- viole les principes de vérifiabilité de la norme
+\textsc{ieee}~830~: de tels énoncés ne peuvent donner lieu à un test d'acceptation automatisable.
+Troisièmement, la redondance et la quasi-duplication d'exigences reformulées par des parties prenantes
+différentes introduit un risque de contradiction silencieuse, notamment lorsque les valeurs numériques de
+seuils de service (\textsc{sla}) divergent entre deux formulations proches.
+
+Les approches existantes pour traiter ces défauts se limitent le plus souvent à une relecture manuelle
+coûteuse ou à des outils de gestion d'exigences (de type Jira ou \textsc{doors}) qui organisent le texte
+sans en analyser le contenu linguistique. Aucun mécanisme automatisé et local n'y assiste l'ingénieur dans
+la détection de ces trois défauts avec une granularité caractère-exacte et une traçabilité complète entre
+prédiction automatique et décision humaine.
+
+C'est dans ce contexte que s'inscrit le projet \textbf{ReqMind AI}, développé dans le cadre du module
+\textit{Traitement Automatique du Langage Naturel} (TALN). ReqMind~AI est un système local, fonctionnant
+entièrement hors ligne sans dépendance à une \textsc{api} payante, qui prend en entrée un document
+d'exigences en langage naturel et produit un diagnostic structuré~: segmentation en unités d'exigences
+individuelles avec préservation exacte des offsets caractères, classification \FR/\NFR par un choix de
+trois modèles de complexité croissante (\textsc{svm} linéaire, \textsc{svm} calibré, Transformer
+DeBERTa-v3-small finement ajusté), détection d'ambiguïté par règles lexicales explicables fondées sur
+\textsc{ieee}~830, classement de doublons sémantiques candidats appuyé par des garde-fous de négation et
+de conflit numérique, et enfin un flux de revue humaine auditable qui ne permet ni fusion ni suppression
+automatique d'exigence. L'ensemble des résultats est exportable sous quatre formats traçables (JSON
+intégral, CSV, briefing Markdown, rapport PDF).
+
+Le reste de ce rapport est organisé en cinq chapitres. Le chapitre~\ref{chap:contexte} présente le cadre
+académique, la problématique précise, les objectifs et non-buts du projet ainsi qu'une vue
+d'ensemble du pipeline. Le chapitre~\ref{chap:architecture} détaille l'architecture
+logicielle du pipeline et ses contrats de données. Le chapitre~\ref{chap:methodes} formalise
+mathématiquement les méthodes retenues pour chacune des trois tâches de traitement du langage naturel. Le
+chapitre~\ref{chap:experimentation}, le plus étoffé, rapporte le protocole expérimental ainsi que les résultats mesurés, leur discussion scientifique
+et leurs limites. Le chapitre~\ref{chap:implementation} décrit la mise en œuvre logicielle finale, la suite
+de tests automatisés et le scénario de démonstration. Une conclusion générale synthétise les apports et
+ouvre sur les perspectives du projet.

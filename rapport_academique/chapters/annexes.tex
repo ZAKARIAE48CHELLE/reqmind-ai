@@ -1,0 +1,96 @@
+\chapter{Scénario de démonstration pas à pas}
+\label{annex:demo}
+
+Cette annexe détaille le scénario de démonstration académique de cinq minutes évoqué en
+chapitre~\ref{chap:implementation}, tel qu'il est chargé par l'application (scénario prédéfini n\textsuperscript{o}~1).
+
+\section*{Jeu d'exigences de démonstration}
+\begin{enumerate}
+  \item \texttt{REQ-001} --- \textit{«~The system shall authenticate registered users using username
+  and password.~»} (\FR, authentification)
+  \item \texttt{REQ-002} --- \textit{«~The system shall not store unencrypted customer passwords
+  in the database.~»} (\NFR, sécurité, négation critique)
+  \item \texttt{REQ-003} --- \textit{«~The application must be fast, highly available, and provide a
+  user-friendly interface during peak hours.~»} (\NFR, performance et usabilité, trois termes ambigus relevant de trois règles)
+  \item \texttt{REQ-004} --- \textit{«~The system shall authenticate users using username and password
+  upon login.~»} (\FR, doublon sémantique candidat de \texttt{REQ-001})
+  \item \texttt{REQ-005} --- \textit{«~The system shall allow users to reset their forgotten passwords via a
+  verified email link.~»} (\FR, contrôle négatif~: proche en vocabulaire mais distinct en obligation)
+\end{enumerate}
+
+\section*{Étapes de la démonstration}
+\begin{enumerate}
+  \item \textbf{Ingestion} (onglet 1)~: chargement du scénario prédéfini, puis déclenchement de l'analyse.
+  \item \textbf{Inventaire} (onglet 2)~: vérification des indicateurs clés (5 exigences, 3 \FR, 2 \NFR, 1
+  exigence avec ambiguïtés, 3 avec doublons candidats).
+  \item \textbf{Ambiguïté} (onglet 3)~: inspection des surlignages sur \texttt{REQ-003} (\textit{fast},
+  \textit{highly available}, \textit{user-friendly}) et rejet (\textit{dismiss}) d'une alerte pour simuler l'acceptation d'un terme
+  par l'ingénieur, sans modification du texte source.
+  \item \textbf{Doublons} (onglet 4)~: confirmation de la paire \texttt{REQ-001}/\texttt{REQ-004} (similarité
+  de 0,95, \textit{possible duplicate}), puis examen de la paire \texttt{REQ-001}/\texttt{REQ-005} (similarité
+  de 0,60, \textit{review needed}), que l'ingénieur rejette car les obligations sont distinctes.
+  \texttt{REQ-002} n'apparaît dans aucune paire.
+  \item \textbf{Revue humaine} (onglet 5)~: passage de \texttt{REQ-001} au statut \textit{approved}, avec
+  une note de justification, en vérifiant que la prédiction et le score du modèle restent inchangés.
+  \item \textbf{Export} (onglet 6)~: téléchargement du JSON intégral (vérification des offsets et des
+  champs de revue), du CSV aplati et du briefing Markdown.
+\end{enumerate}
+
+\chapter{Captures d'écran de l'interface}
+\label{annex:screenshots}
+
+Les captures suivantes ont été réalisées sur l'application Streamlit en fonctionnement, avec le scénario de
+l'annexe~\ref{annex:demo} et le modèle DeBERTa-v3-small. La figure~\ref{fig:ui-ingestion} montre le texte
+source et la confirmation de l'analyse, et la figure~\ref{fig:ui-table} l'inventaire obtenu~: trois \FR{} et
+deux \NFR, sans prédiction incertaine.
+
+\begin{figure}[H]
+  \centering
+  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet1_ingestion.png}}
+  \caption{Onglet \textit{Ingestion \& Input}~: scénario de démonstration chargé et analysé}
+  \label{fig:ui-ingestion}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet2_table.png}}
+  \caption{Onglet \textit{Requirements Table}~: indicateurs et inventaire des exigences classées}
+  \label{fig:ui-table}
+\end{figure}
+
+La figure~\ref{fig:ui-ambiguite} présente les trois termes ambigus relevés dans \texttt{REQ-003}, chacun
+accompagné de la règle déclenchée et d'une explication. La figure~\ref{fig:ui-doublons} présente la
+comparaison de \texttt{REQ-001} et \texttt{REQ-004}, dont la similarité cosinus atteint 0,95.
+
+\begin{figure}[H]
+  \centering
+  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet3_ambiguite.png}}
+  \caption{Onglet \textit{Ambiguity Review}~: termes ambigus surlignés dans \texttt{REQ-003}}
+  \label{fig:ui-ambiguite}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet4_doublons.png}}
+  \caption{Onglet \textit{Duplicate Comparison}~: paire \texttt{REQ-001}/\texttt{REQ-004}}
+  \label{fig:ui-doublons}
+\end{figure}
+
+La figure~\ref{fig:ui-revue} illustre la revue humaine~: le statut et la note sont enregistrés à côté de la
+prédiction du modèle, qui reste inchangée. La figure~\ref{fig:ui-evaluation} reprend enfin les matrices de
+confusion des trois modèles sur les 60 exigences du banc d'essai humain, soit 14, 12 et 2 erreurs
+respectivement.
+
+\begin{figure}[H]
+  \centering
+  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet5_revue.png}}
+  \caption{Onglet \textit{Human Review}~: \texttt{REQ-001} approuvée avec une note de justification}
+  \label{fig:ui-revue}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet8_evaluation.png}}
+  \caption{Onglet \textit{Model Evaluation}~: matrices de confusion des trois modèles sur le banc d'essai humain}
+  \label{fig:ui-evaluation}
+\end{figure}
