@@ -20,19 +20,19 @@ chapitre~\ref{chap:implementation}, tel qu'il est chargé par l'application (sc�
 
 \section*{Étapes de la démonstration}
 \begin{enumerate}
-  \item \textbf{Ingestion} (onglet 1)~: chargement du scénario prédéfini, puis déclenchement de l'analyse.
-  \item \textbf{Inventaire} (onglet 2)~: vérification des indicateurs clés (5 exigences, 3 \FR, 2 \NFR, 1
+  \item \textbf{Ingestion} (vue 1)~: chargement du scénario prédéfini, puis déclenchement de l'analyse.
+  \item \textbf{Inventaire} (vue 2)~: vérification des indicateurs clés (5 exigences, 3 \FR, 2 \NFR, 1
   exigence avec ambiguïtés, 3 avec doublons candidats).
-  \item \textbf{Ambiguïté} (onglet 3)~: inspection des surlignages sur \texttt{REQ-003} (\textit{fast},
+  \item \textbf{Ambiguïté} (vue 3)~: inspection des surlignages sur \texttt{REQ-003} (\textit{fast},
   \textit{highly available}, \textit{user-friendly}) et rejet (\textit{dismiss}) d'une alerte pour simuler l'acceptation d'un terme
   par l'ingénieur, sans modification du texte source.
-  \item \textbf{Doublons} (onglet 4)~: confirmation de la paire \texttt{REQ-001}/\texttt{REQ-004} (similarité
+  \item \textbf{Doublons} (vue 4)~: confirmation de la paire \texttt{REQ-001}/\texttt{REQ-004} (similarité
   de 0,95, \textit{possible duplicate}), puis examen de la paire \texttt{REQ-001}/\texttt{REQ-005} (similarité
   de 0,60, \textit{review needed}), que l'ingénieur rejette car les obligations sont distinctes.
   \texttt{REQ-002} n'apparaît dans aucune paire.
-  \item \textbf{Revue humaine} (onglet 5)~: passage de \texttt{REQ-001} au statut \textit{approved}, avec
+  \item \textbf{Revue humaine} (vue 5)~: passage de \texttt{REQ-001} au statut \textit{approved}, avec
   une note de justification, en vérifiant que la prédiction et le score du modèle restent inchangés.
-  \item \textbf{Export} (onglet 6)~: téléchargement du JSON intégral (vérification des offsets et des
+  \item \textbf{Export} (vue 6)~: téléchargement du JSON intégral (vérification des offsets et des
   champs de revue), du CSV aplati et du briefing Markdown.
 \end{enumerate}
 
@@ -41,38 +41,40 @@ chapitre~\ref{chap:implementation}, tel qu'il est chargé par l'application (sc�
 
 Les captures suivantes ont été réalisées sur l'application Streamlit en fonctionnement, avec le scénario de
 l'annexe~\ref{annex:demo} et le modèle DeBERTa-v3-small. La figure~\ref{fig:ui-ingestion} montre le texte
-source et la confirmation de l'analyse, et la figure~\ref{fig:ui-table} l'inventaire obtenu~: trois \FR{} et
+source et la confirmation de l'analyse, à côté de la barre latérale qui donne accès aux huit vues, et la figure~\ref{fig:ui-table} l'inventaire obtenu~: trois \FR{} et
 deux \NFR, sans prédiction incertaine.
 
 \begin{figure}[H]
   \centering
   \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet1_ingestion.png}}
-  \caption{Onglet \textit{Ingestion \& Input}~: scénario de démonstration chargé et analysé}
+  \caption{Vue \textit{Ingestion \& Input}~: scénario de démonstration chargé et analysé}
   \label{fig:ui-ingestion}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet2_table.png}}
-  \caption{Onglet \textit{Requirements Table}~: indicateurs et inventaire des exigences classées}
+  \fbox{\includegraphics[width=0.74\textwidth]{figures/screenshot_onglet2_table.png}}
+  \caption{Vue \textit{Requirements Table}~: indicateurs et inventaire des exigences classées}
   \label{fig:ui-table}
 \end{figure}
 
 La figure~\ref{fig:ui-ambiguite} présente les trois termes ambigus relevés dans \texttt{REQ-003}, chacun
 accompagné de la règle déclenchée et d'une explication. La figure~\ref{fig:ui-doublons} présente la
-comparaison de \texttt{REQ-001} et \texttt{REQ-004}, dont la similarité cosinus atteint 0,95.
+comparaison de \texttt{REQ-001} avec \texttt{REQ-004} et \texttt{REQ-005}, dont les similarités cosinus atteignent
+respectivement 0,95 et 0,60~; les mots qui diffèrent sont surlignés. La décision du
+relecteur est enregistrée sur les deux exigences de la paire.
 
 \begin{figure}[H]
   \centering
-  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet3_ambiguite.png}}
-  \caption{Onglet \textit{Ambiguity Review}~: termes ambigus surlignés dans \texttt{REQ-003}}
+  \fbox{\includegraphics[width=0.84\textwidth]{figures/screenshot_onglet3_ambiguite.png}}
+  \caption{Vue \textit{Ambiguity Review}~: termes ambigus surlignés dans \texttt{REQ-003}}
   \label{fig:ui-ambiguite}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet4_doublons.png}}
-  \caption{Onglet \textit{Duplicate Comparison}~: paire \texttt{REQ-001}/\texttt{REQ-004}}
+  \fbox{\includegraphics[width=0.84\textwidth]{figures/screenshot_onglet4_doublons.png}}
+  \caption{Vue \textit{Duplicate Comparison}~: paires \texttt{REQ-001}/\texttt{REQ-004} et \texttt{REQ-001}/\texttt{REQ-005}}
   \label{fig:ui-doublons}
 \end{figure}
 
@@ -83,14 +85,14 @@ respectivement.
 
 \begin{figure}[H]
   \centering
-  \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet5_revue.png}}
-  \caption{Onglet \textit{Human Review}~: \texttt{REQ-001} approuvée avec une note de justification}
+  \fbox{\includegraphics[width=0.84\textwidth]{figures/screenshot_onglet5_revue.png}}
+  \caption{Vue \textit{Human Review}~: \texttt{REQ-001} approuvée avec une note de justification}
   \label{fig:ui-revue}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \fbox{\includegraphics[width=0.96\textwidth]{figures/screenshot_onglet8_evaluation.png}}
-  \caption{Onglet \textit{Model Evaluation}~: matrices de confusion des trois modèles sur le banc d'essai humain}
+  \caption{Vue \textit{Model Evaluation}~: matrices de confusion des trois modèles sur le banc d'essai humain}
   \label{fig:ui-evaluation}
 \end{figure}

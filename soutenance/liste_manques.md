@@ -11,6 +11,5 @@
 - **Provenance du jeu de données élargi** et protocole d'étiquetage (question 5).
 
 ## Choix à connaître
-- L'écran de revue humaine (diapositive 43) est recadré, car il affichait un nom interne de version du modèle.
 - Les figures des diapositives 33 à 36 et les captures gardent des libellés en anglais, comme dans le rapport.
 - Les diapositives 19 et 22 affichent des nombres entiers dans leurs graphiques. Les valeurs exactes sont dans le tableau, les encadrés ou les notes.

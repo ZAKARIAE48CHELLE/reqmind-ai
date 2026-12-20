@@ -31,7 +31,7 @@ la suivante, sans jamais écraser les champs produits par l'étape précédente.
 
 \node[box, below=0.6cm of hitl, xshift=-4.5cm] (exp) {Export traçable\\JSON / CSV / MD / PDF};
 \node[box, below=0.6cm of hitl] (evalbox) {Évaluation \& benchmarking\\jeu annoté};
-\node[box, below=0.6cm of hitl, xshift=4.5cm] (ui) {Interface Streamlit\\8 onglets};
+\node[box, below=0.6cm of hitl, xshift=4.5cm] (ui) {Interface Streamlit\\8 vues};
 
 \draw[arrow] (ing) -- (clf);
 \draw[arrow] (ing) -- (amb);
@@ -95,26 +95,27 @@ l'ensemble de bout en bout. Cette séparation modulaire permet de faire évoluer
 sans toucher au moteur d'ambiguïté ou à l'interface, et inversement.
 
 \section{Interface utilisateur}
-L'application Streamlit organise l'ensemble des fonctionnalités en huit onglets,
-résumés au tableau~\ref{tab:onglets}.
+L'application Streamlit organise l'ensemble des fonctionnalités en huit vues, accessibles depuis une barre
+latérale et réparties en quatre groupes~: analyse, revue, livraison et modèles. Le
+tableau~\ref{tab:onglets} les résume. Un thème clair et un thème sombre sont proposés.
 
 \begin{table}[H]
 \centering
-\caption{Les huit onglets de l'interface Streamlit}
+\caption{Les huit vues de l'interface Streamlit}
 \label{tab:onglets}
 \small
-\begin{tabular}{@{}p{0.6cm}p{3.6cm}p{8.5cm}@{}}
+\begin{tabular}{@{}p{0.6cm}p{1.6cm}p{3.7cm}p{7.6cm}@{}}
 \toprule
-\textbf{\#} & \textbf{Onglet} & \textbf{Fonction} \\
+\textbf{\#} & \textbf{Groupe} & \textbf{Vue} & \textbf{Fonction} \\
 \midrule
-1 & Ingestion \& Input & Saisie de texte brut, import de fichier, scénarios académiques prédéfinis \\
-2 & Requirements Table & Inventaire filtrable~: identifiant, offsets, label prédit, score, statut de revue \\
-3 & Ambiguity Review & Surlignage des spans ambigus avec explication et recommandation de clarification \\
-4 & Duplicate Comparison & Cartes de comparaison par paire, alertes de garde (négation, conflit SLA) \\
-5 & Human Review & Validation/correction de label, notes de revue, changement de statut \\
-6 & Traceable Export & Téléchargement JSON/CSV/Markdown/PDF \\
-7 & Benchmarks \& Models & Consultation des métriques et des matrices de confusion enregistrées \\
-8 & Model Evaluation & Comparaison multi-modèles sur jeu de vérité terrain, matrices de confusion interactives \\
+1 & Analyze & Ingestion \& Input & Saisie de texte brut, import de fichier, scénarios académiques prédéfinis \\
+2 & Analyze & Requirements Table & Inventaire filtrable~: texte annoté, label, score, statut de revue, doublons proches \\
+3 & Review & Ambiguity Review & Surlignage des spans ambigus, avec la règle déclenchée, son explication et le rejet de l'alerte \\
+4 & Review & Duplicate Comparison & Comparaison par paire, différences surlignées (négations et nombres signalés en rouge) \\
+5 & Review & Human Review & Validation/correction de label, notes de revue, changement de statut \\
+6 & Deliver & Traceable Export & Téléchargement JSON/CSV/Markdown/PDF \\
+7 & Models & Benchmarks \& Models & Consultation des métriques et des matrices de confusion enregistrées \\
+8 & Models & Model Evaluation & Comparaison multi-modèles sur jeu de vérité terrain, matrices de confusion interactives \\
 \bottomrule
 \end{tabular}
 \end{table}

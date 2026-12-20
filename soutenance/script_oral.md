@@ -98,7 +98,7 @@ Voyons maintenant l'outil en situation. Nous chargeons le premier scénario pré
 
 ### Diapositive 26 : Chaque alerte est justifiée à l'écran (40 s, repère 18:00)
 
-Ces deux écrans résument ce que nous venons de voir. À gauche, les trois termes ambigus sont surlignés dans la phrase, chacun avec sa règle, son explication et un bouton pour écarter l'alerte. À droite, les deux exigences sont côte à côte, avec leur similarité de 0,95 et deux boutons : confirmer ou rejeter. Dans les deux cas, l'outil montre pourquoi il alerte et attend une décision. Côté qualité logicielle, l'ensemble est couvert par 67 tests automatisés : 66 réussissent et un est ignoré.
+Ces deux écrans résument ce que nous venons de voir. À gauche, les trois termes ambigus sont surlignés dans la phrase, chacun avec sa règle, son explication et un bouton pour écarter l'alerte. À droite, les deux exigences sont côte à côte, avec leur similarité de 0,95, les mots qui diffèrent surlignés et deux boutons : confirmer ou rejeter. Dans les deux cas, l'outil montre pourquoi il alerte et attend une décision. Côté qualité logicielle, l'ensemble est couvert par 67 tests automatisés : 66 réussissent et un est ignoré.
 
 ## 6. Conclusion et perspectives
 
@@ -166,7 +166,7 @@ Secours de la démonstration, étapes 3 et 4 : commenter d'abord l'écran de gau
 
 ### Diapositive 43 : Secours démo (4/4) : approuver avec une note
 
-Secours de la démonstration, étape 5 : une exigence sur cinq est approuvée, soit 20 %. La note de justification est enregistrée avec le statut.
+Secours de la démonstration, étape 5 : une exigence sur cinq est approuvée, soit 20 %. La note de justification est enregistrée avec le statut, et la prédiction du modèle reste affichée avec son score.
 
 ### Diapositive 44 : Test : les modèles livrés font jeu égal
 
@@ -174,11 +174,11 @@ Secours de la démonstration, étape 5 : une exigence sur cinq est approuvée, s
 
 ## Parcours de démonstration (3 minutes)
 
-1. **Charger** (20 s). Onglet d'ingestion : choisir le scénario 1, puis lancer l'analyse. Attendre le bandeau vert.
+1. **Charger** (20 s). Vue « Ingestion & Input » de la barre latérale : choisir le scénario 1, puis lancer l'analyse. Attendre le bandeau vert.
 2. **Inventaire** (30 s). Montrer 5 exigences, 3 FR, 2 NFR, 1 ambiguë, 3 avec doublons candidats.
 3. **Ambiguïté** (35 s). Exigence 3 : fast, highly available, user-friendly. Montrer la règle et l'explication, puis écarter une alerte.
-4. **Doublons** (45 s). Paire 1 et 4 à 0,95 : confirmer. Paire 1 et 5 à 0,60 : rejeter, en expliquant pourquoi.
-5. **Revue** (30 s). Exigence 1 : statut « approved » et une note. Faire remarquer que la prédiction et le score n'ont pas changé.
+4. **Doublons** (45 s). Montrer les mots surlignés qui diffèrent. Paire 1 et 4 à 0,95 : confirmer ; la décision vaut pour les deux exigences. Paire 1 et 5 à 0,60 : rejeter, en expliquant pourquoi.
+5. **Revue** (30 s). Choisir l'exigence 1 dans la liste, écrire la note, puis cliquer sur « Approve ». L'outil passe à la suivante : revenir sur l'exigence 1. Faire remarquer que la prédiction et le score n'ont pas changé.
 6. **Export** (20 s). Télécharger le rapport PDF ou le JSON.
 
 **Plan B.** Si l'application ne démarre pas en 20 secondes, passer aux diapositives 40 à 43 et suivre les mêmes étapes.
@@ -189,7 +189,7 @@ Secours de la démonstration, étape 5 : une exigence sur cinq est approuvée, s
 - [ ] Vérifier que DeBERTa est bien le modèle utilisé (réglage automatique ou choix explicite).
 - [ ] Couper le réseau et refaire l'essai, pour confirmer le fonctionnement hors ligne.
 - [ ] Recharger la page, pour repartir d'un état vierge.
-- [ ] Régler le zoom du navigateur entre 125 et 150 % et replier la barre latérale.
+- [ ] Régler le zoom du navigateur entre 125 et 150 % et garder la barre latérale ouverte : elle sert à changer de vue. Choisir le thème clair ou sombre selon la salle (bouton « Light / dark mode »).
 - [ ] Tester la projection et le mode présentateur.
 - [ ] Avoir une copie du support sur clé USB.
 - [ ] Répéter une fois avec un chronomètre, en répartissant les sections dans le binôme.
