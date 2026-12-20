@@ -1,31 +1,32 @@
 \chapter*{Résumé}
 \addcontentsline{toc}{chapter}{Résumé}
 
-L'ingénierie des exigences logicielles souffre de trois défauts récurrents~: la confusion entre exigences
-fonctionnelles (\FR) et non-fonctionnelles (\NFR), l'ambiguïté lexicale des formulations (contraire à la
-norme IEEE~830) et la redondance de spécifications quasi-dupliquées. \textbf{ReqMind AI} est un système local
-de traitement automatique du langage naturel qui assiste l'ingénieur des exigences en automatisant
-l'ingestion, la segmentation à offsets caractères préservés, la classification \FR/\NFR, la détection
-d'ambiguïté et le classement de doublons sémantiques, au sein d'un flux de revue humaine auditable
-(\emph{Human-in-the-Loop}) et d'un export traçable multi-format.
+Ce rapport présente la conception et le développement de \textbf{ReqMind AI}, un système intelligent d'aide à
+l'analyse des exigences logicielles. Le projet s'inscrit dans les domaines du traitement automatique du langage
+naturel, de l'Intelligence Artificielle et de l'ingénierie des exigences. Son objectif principal est d'assister
+l'ingénieur dans la relecture d'un document d'exigences, en distinguant les exigences fonctionnelles des exigences
+non fonctionnelles, en repérant les formulations ambiguës et en signalant les exigences redondantes.
 
-Trois classifieurs ont été entraînés et comparés~: un \textsc{svm} linéaire sur \textsc{tf-idf} de référence,
-un \textsc{svm} optimisé combinant n-grammes de mots et de caractères avec calibration de Platt, et un
-Transformer \textbf{DeBERTa-v3-small} finement ajusté par attention désenchevêtrée. Sur un banc d'essai de
-60 exigences annotées manuellement, DeBERTa-v3-small atteint une exactitude de \textbf{96,67\,\%} (Macro-F1
-96,67\,\%), contre 76,67\,\% pour le \textsc{svm} de référence et 80,00\,\% pour le \textsc{svm} optimisé.
-Sur une partition de test de 1\,188 exigences issues du corpus, les écarts ne sont pas significatifs
-(89,23\,\%, contre 88,22\,\% pour le \textsc{svm} de référence et 88,05\,\% pour le \textsc{svm} optimisé, à données
-d'entraînement égales), et la latence de DeBERTa-v3-small est nettement supérieure. Le moteur d'ambiguïté atteint 100\,\% de précision et de rappel
-sur le jeu étalon disponible (en partie généré par gabarit, donc à interpréter avec prudence), et le moteur
-de similarité sémantique, renforcé par des garde-fous de négation et de conflit numérique, atteint un
-F1-score de 69,33\,\% avec une précision de 53,06\,\%, alors que le \textsc{tf-idf} seul ne retrouve aucun doublon. L'ensemble du système est validé
-par une suite de 67 tests automatisés (66 réussis, 1 ignoré).
+Dans un projet logiciel, les exigences sont rédigées en langage naturel, et leurs défauts se répercutent sur la
+conception, le développement et les tests. La relecture manuelle devient longue et difficile à reproduire lorsque
+les documents s'allongent, tandis qu'une simple recherche par mots-clés ne tient pas compte du sens des phrases.
+Pour répondre à cette problématique, ce projet propose une approche locale qui combine apprentissage automatique,
+règles linguistiques explicables et validation humaine.
 
-Ce rapport documente l'architecture du pipeline, les fondements mathématiques des modèles retenus, le
-protocole expérimental suivi, les résultats mesurés et leurs
-limites, notamment la portée strictement binaire de la classification et l'absence de support du français
-dans la version livrée.
+Le système développé repose sur la préparation d'un corpus d'exigences en langue anglaise et sur la comparaison de
+plusieurs modèles de classification~: une machine à vecteurs de support servant de référence, une version optimisée
+et calibrée de celle-ci, et un modèle Transformer DeBERTa ajusté sur ces données. La détection d'ambiguïté s'appuie
+sur des règles lexicales qui justifient chaque alerte. La recherche de doublons utilise des représentations
+sémantiques des phrases, complétées par des garde-fous portant sur la négation et les valeurs numériques.
+
+Le prototype analyse chaque exigence d'un document importé et lui associe une catégorie, des alertes éventuelles et
+des doublons candidats. L'ingénieur peut ensuite approuver, corriger ou rejeter ces propositions. Ses décisions sont
+enregistrées séparément des prédictions, de sorte qu'aucune exigence n'est modifiée, fusionnée ou supprimée
+automatiquement.
+
+Enfin, une interface interactive permet de consulter les résultats, de comparer les modèles et d'exporter un rapport
+d'analyse traçable. Ainsi, ce projet montre l'intérêt du traitement automatique du langage naturel pour faciliter la
+relecture des exigences, tout en laissant la décision finale à l'ingénieur.
 
 \vspace{1em}
 \noindent\textbf{Mots-clés~:} traitement automatique du langage naturel, ingénierie des exigences,
@@ -36,29 +37,30 @@ similarité sémantique, revue humaine auditée.
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-Software requirements engineering suffers from three recurring defects: confusion between functional (\FR)
-and non-functional (\NFR) requirements, lexical ambiguity in wording (contrary to the IEEE~830 standard),
-and redundancy from near-duplicate specifications. \textbf{ReqMind AI} is a local natural language
-processing system that assists requirements engineers by automating ingestion, character-offset-preserving
-segmentation, \FR/\NFR classification, ambiguity detection and semantic duplicate ranking, within an
-auditable Human-in-the-Loop review workflow and a traceable multi-format export.
+This report presents the design and development of \textbf{ReqMind AI}, an intelligent system that supports the
+analysis of software requirements. The project belongs to the fields of natural language processing, Artificial
+Intelligence and requirements engineering. Its main objective is to assist engineers in reviewing a requirements
+document by distinguishing functional from non-functional requirements, identifying ambiguous wording and flagging
+redundant requirements.
 
-Three classifiers were trained and compared: a baseline linear \textsc{svm} on \textsc{tf-idf} features, an
-optimized \textsc{svm} combining word and character n-grams with Platt calibration, and a fine-tuned
-\textbf{DeBERTa-v3-small} Transformer using disentangled attention. On a 60-example human-annotated
-benchmark, DeBERTa-v3-small reaches \textbf{96.67\,\%} accuracy (Macro-F1 96.67\,\%), against 76.67\,\% for
-the baseline \textsc{svm} and 80.00\,\% for the optimized \textsc{svm}. On a 1,188-example test split from the corpus, the differences are not significant (89.23\,\%, against 88.22\,\% for
-the baseline \textsc{svm} and 88.05\,\% for the optimized \textsc{svm}, with equal training data), and
-DeBERTa-v3-small has a much higher latency. The
-ambiguity engine reaches 100\,\% precision and recall on the available gold set (partly template-generated,
-hence interpreted with caution), and the semantic similarity engine, reinforced by negation and numeric
-conflict guards, reaches a 69.33\,\% F1-score with 53.06\,\% precision, whereas \textsc{tf-idf} alone finds no duplicate. The
-whole system is validated by a suite of 67 automated tests (66 passed, 1 skipped).
+In a software project, requirements are written in natural language, and their defects carry over into design,
+development and testing. Manual review becomes slow and difficult to reproduce as documents grow, while a simple
+keyword search does not take the meaning of sentences into account. To address this problem, this project proposes a
+local approach that combines machine learning, explainable linguistic rules and human validation.
 
-This report documents the pipeline architecture, the mathematical foundations of the retained models, the
-experimental protocol, the measured results and their
-limitations, notably the strictly binary scope of classification and the absence of French-language support
-in the delivered version.
+The developed system is based on the preparation of a corpus of requirements in English and on the comparison of
+several classification models: a support vector machine used as a baseline, an optimized and calibrated version of
+it, and a DeBERTa Transformer model fine-tuned on these data. Ambiguity detection relies on lexical rules that
+justify each alert. Duplicate search uses semantic representations of sentences, complemented by safeguards for
+negation and numerical values.
+
+The prototype analyzes each requirement of an imported document and assigns it a category, any alerts and candidate
+duplicates. Engineers can then approve, correct or reject these suggestions. Their decisions are recorded separately
+from the predictions, so that no requirement is automatically modified, merged or deleted.
+
+Finally, an interactive interface makes it possible to browse the results, compare the models and export a traceable
+analysis report. Thus, this project shows the value of natural language processing in facilitating requirements
+review, while leaving the final decision to the engineer.
 
 \vspace{1em}
 \noindent\textbf{Keywords:} natural language processing, requirements engineering, functional/non-functional

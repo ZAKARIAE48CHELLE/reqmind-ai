@@ -51,6 +51,14 @@
 % \pagestyle{headings} est fourni nativement par la classe report (aucun
 % paquet externe requis) : il affiche "Chapitre N. Titre" en en-tête de
 % chaque page sur la base de \chaptermark, défini par défaut par la classe.
+% Le numéro de page est centré en bas partout, comme sur les pages d'ouverture
+% de chapitre (style plain) ; l'en-tête ne garde que le titre.
+\makeatletter
+\let\reqheadings\ps@headings
+\def\ps@headings{\reqheadings
+  \def\@oddhead{{\slshape\rightmark}\hfil}%
+  \def\@oddfoot{\hfil\thepage\hfil}}
+\makeatother
 \pagestyle{headings}
 
 % ===================== Captions =====================
