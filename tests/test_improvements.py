@@ -25,6 +25,7 @@ from reqmind.pipeline import ReqMindPipeline
 from reqmind.schemas import RequirementLabel
 from reqmind.ambiguity import detect_ambiguities_in_text
 from reqmind.export import export_to_csv, export_duplicate_pairs_to_csv
+from reqmind.review import get_review_metrics, review_duplicate_pair
 
 
 # -----------------------------------------------------------------------------
@@ -188,6 +189,17 @@ def test_duplicate_matching_and_paired_csv(tmp_path: Path):
     row = df_pairs[df_pairs["first_requirement_id"] == "REQ-001"].iloc[0]
     assert row["matching_requirement_id"] == "REQ-003"
     assert "username and password" in row["matching_requirement_text"]
+
+    # REQ-001/REQ-003 is one pair: one row, one count, and one decision shared by both requirements
+    pairs = [frozenset(p) for p in zip(df_pairs["first_requirement_id"], df_pairs["matching_requirement_id"])]
+    assert len(pairs) == len(set(pairs))
+    req3 = doc.requirements[2]
+    review_duplicate_pair(req1, req3, confirmed=True)
+    assert next(c for c in req1.duplicate_candidates if c.candidate_id == "REQ-003").flag == "confirmed duplicate"
+    assert next(c for c in req3.duplicate_candidates if c.candidate_id == "REQ-001").flag == "confirmed duplicate"
+    metrics = get_review_metrics(doc.requirements)
+    assert metrics["duplicates_confirmed"] == 1
+    assert metrics["duplicate_candidates_count"] == len(pairs)
 
 
 # -----------------------------------------------------------------------------

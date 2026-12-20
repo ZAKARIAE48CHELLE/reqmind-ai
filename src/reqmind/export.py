@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Union, Optional, Dict
 import pandas as pd
+from reqmind.review import unique_duplicate_pairs
 from reqmind.schemas import DocumentRecord, RequirementRecord, ReviewStatus
 
 __all__ = [
@@ -125,7 +126,7 @@ def export_duplicate_pairs_to_csv(
     similarity_threshold: float = 0.60,
     output_path: Optional[Union[str, Path]] = None,
 ) -> pd.DataFrame:
-    """Export explicitly paired duplicate candidates to CSV.
+    """Export duplicate candidates to CSV, one row per pair.
     
     Each row contains:
     - first_requirement_id
@@ -140,31 +141,23 @@ def export_duplicate_pairs_to_csv(
     """
     req_map: Dict[str, RequirementRecord] = {r.requirement_id: r for r in requirements}
     pair_rows = []
-    seen_pairs = set()
 
-    for req in requirements:
-        for cand in req.duplicate_candidates:
-            # Avoid duplicate symmetric entries (e.g. REQ-001 vs REQ-004 and REQ-004 vs REQ-001) if desired
-            pair_key = tuple(sorted([req.requirement_id, cand.candidate_id]))
-            is_symmetric_duplicate = pair_key in seen_pairs
-            seen_pairs.add(pair_key)
+    for req, cand in unique_duplicate_pairs(requirements):
+        target = req_map.get(cand.candidate_id)
+        target_text = target.raw_text if target else "Unknown Target Text"
 
-            target = req_map.get(cand.candidate_id)
-            target_text = target.raw_text if target else "Unknown Target Text"
-
-            pair_rows.append({
-                "first_requirement_id": req.requirement_id,
-                "first_requirement_text": req.raw_text,
-                "matching_requirement_id": cand.candidate_id,
-                "matching_requirement_text": target_text,
-                "similarity_score": cand.similarity_score,
-                "similarity_threshold": similarity_threshold,
-                "comparison_method": cand.comparison_method,
-                "flag": cand.flag,
-                "first_review_status": req.review_status.value,
-                "matching_review_status": target.review_status.value if target else "unknown",
-                "is_symmetric_reflection": is_symmetric_duplicate,
-            })
+        pair_rows.append({
+            "first_requirement_id": req.requirement_id,
+            "first_requirement_text": req.raw_text,
+            "matching_requirement_id": cand.candidate_id,
+            "matching_requirement_text": target_text,
+            "similarity_score": cand.similarity_score,
+            "similarity_threshold": similarity_threshold,
+            "comparison_method": cand.comparison_method,
+            "flag": cand.flag,
+            "first_review_status": req.review_status.value,
+            "matching_review_status": target.review_status.value if target else "unknown",
+        })
 
     df = pd.DataFrame(pair_rows)
     if output_path is not None:

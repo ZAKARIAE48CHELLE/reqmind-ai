@@ -80,7 +80,7 @@ def build_confusion_matrix_chart(cm: np.ndarray, model_name: str = "") -> alt.Ch
             "Predicted:O",
             title="Predicted Class",
             sort=["Predicted FR", "Predicted NFR"],
-            axis=alt.Axis(labelAngle=0),
+            axis=alt.Axis(labelAngle=0, labelExpr="replace(datum.label, 'Predicted ', '')"),
         ),
         y=alt.Y(
             "Actual:O",
@@ -90,11 +90,11 @@ def build_confusion_matrix_chart(cm: np.ndarray, model_name: str = "") -> alt.Ch
     )
 
     heatmap = base.mark_rect(stroke="#E2E8F0", strokeWidth=2).encode(
-        color=alt.Color("Count:Q", scale=alt.Scale(scheme="blues"), legend=None),
+        color=alt.Color("Count:Q", scale=alt.Scale(domainMin=0, range=["#E7E9F6", "#3F45A8"]), legend=None),
         tooltip=["Actual", "Predicted", "Count", "Rate", "Description"],
     )
 
-    threshold = max(max_val * 0.45, 1)
+    threshold = max(max_val * 0.7, 1)
 
     text_count = base.mark_text(baseline="bottom", dy=-3, fontSize=16, fontWeight="bold").encode(
         text="Count:Q",
@@ -106,7 +106,7 @@ def build_confusion_matrix_chart(cm: np.ndarray, model_name: str = "") -> alt.Ch
         color=alt.condition(alt.datum.Count > threshold, alt.value("#F1F5F9"), alt.value("#475569")),
     )
 
-    title_str = f"{model_name} Confusion Matrix" if model_name else "Confusion Matrix"
+    title_str = model_name or "Confusion Matrix"
     chart = (heatmap + text_count + text_pct).properties(
         title=alt.TitleParams(text=title_str, fontSize=13, anchor="middle"),
         height=210,
@@ -116,7 +116,7 @@ def build_confusion_matrix_chart(cm: np.ndarray, model_name: str = "") -> alt.Ch
 
 def render_model_evaluation_tab():
     """Render the complete Model Evaluation & Benchmark page."""
-    st.subheader("🧪 Annotated Dataset vs Model Predictions")
+    st.title("Model Evaluation", anchor=False)
     st.caption(
         "Evaluate trained FR/NFR classifiers against an annotated test set with ground-truth Gold_Label. "
         "Inspect prediction accuracy, review confusion matrices, isolate misclassifications, and compare models."
@@ -138,7 +138,7 @@ def render_model_evaluation_tab():
         dataset_source = st.radio(
             "Dataset Source",
             options=["Built-in Annotated Test Set", "Upload Custom Excel / CSV"],
-            index=0,
+            key="eval_source",
             help="Select the provided Annotated_Test_Set or upload your own annotated requirements specification.",
         )
 
@@ -198,35 +198,34 @@ def render_model_evaluation_tab():
     if not validation.is_valid:
         st.error("Dataset validation failed. Please fix the following issues:", title="Validation Errors")
         for err in validation.errors:
-            st.markdown(f"- ❌ {err}")
+            st.markdown(f"- {err}")
         return
 
     # Valid dataset summary pill/cards
     col_v1, col_v2, col_v3, col_v4 = st.columns(4)
     with col_v1:
-        st.metric("Total Requirements", validation.total_rows)
+        st.metric("Total Requirements", validation.total_rows, border=True, height="stretch")
     with col_v2:
-        st.metric("Gold FR Count", validation.fr_count, delta=f"{validation.fr_count/validation.total_rows:.1%}")
+        st.metric("Gold FR Count", validation.fr_count, delta=f"{validation.fr_count/validation.total_rows:.1%}", delta_color="off", delta_arrow="off", border=True)
     with col_v3:
-        st.metric("Gold NFR Count", validation.nfr_count, delta=f"{validation.nfr_count/validation.total_rows:.1%}")
+        st.metric("Gold NFR Count", validation.nfr_count, delta=f"{validation.nfr_count/validation.total_rows:.1%}", delta_color="off", delta_arrow="off", border=True)
     with col_v4:
-        st.metric("Schema Status", "Valid ✅")
+        st.metric("Schema Status", "Valid", border=True, height="stretch")
 
     with st.expander("Preview Annotated Dataset", expanded=False):
-        st.dataframe(validation.df, width="stretch", height=200)
-
-    st.divider()
+        st.dataframe(validation.df, width="stretch", height=200, hide_index=True)
 
     # -------------------------------------------------------------------------
     # 2. Evaluation Mode & Model Selection
     # -------------------------------------------------------------------------
     st.markdown("### 2. Model Selection & Configuration")
 
-    eval_mode = st.radio(
+    st.session_state.setdefault("eval_mode", "Single Model Deep-Dive")
+    eval_mode = st.segmented_control(
         "Evaluation Mode",
         options=["Single Model Deep-Dive", "Multi-Model Comparative Benchmark"],
-        horizontal=True,
-        index=0,
+        required=True,
+        key="eval_mode",
     )
 
     all_model_names = list(AVAILABLE_EVALUATION_MODELS.keys())
@@ -246,7 +245,7 @@ def render_model_evaluation_tab():
         with col_m_info:
             avail, ver = model_statuses[chosen_model]
             desc = AVAILABLE_EVALUATION_MODELS[chosen_model]["description"]
-            st.markdown(f"**Status:** {'🟢 Ready' if avail else '🔴 ' + ver}")
+            st.markdown(f"**Status:** {':green-badge[Ready]' if avail else ':red-badge[' + ver + ']'}")
             st.markdown(f"**Version:** `{ver}`")
             st.caption(desc)
     else:
@@ -264,7 +263,7 @@ def render_model_evaluation_tab():
                 )
                 if is_checked and avail:
                     selected_models_to_run.append(m_name)
-                st.caption(f"{'🟢 Ready' if avail else '🔴 ' + ver}")
+                st.caption(':green-badge[Ready]' if avail else f':red-badge[{ver}]')
 
     if not selected_models_to_run:
         st.warning("Please select at least one available model to evaluate.")
@@ -273,8 +272,8 @@ def render_model_evaluation_tab():
     # Evaluation Trigger
     col_run, _ = st.columns([2, 3], vertical_alignment="bottom")
     with col_run:
-        btn_label = "🚀 Run Model Evaluation" if eval_mode == "Single Model Deep-Dive" else "🚀 Run Multi-Model Comparison"
-        run_eval = st.button(btn_label, type="primary", width="stretch")
+        btn_label = "Run Model Evaluation" if eval_mode == "Single Model Deep-Dive" else "Run Multi-Model Comparison"
+        run_eval = st.button(btn_label, icon=":material/play_arrow:", type="primary", width="stretch")
 
     # Store results in session state to persist through UI filter interactions
     eval_state_key = f"eval_result_{dataset_name}_{eval_mode}"
@@ -304,8 +303,6 @@ def render_model_evaluation_tab():
     # -------------------------------------------------------------------------
     # 3. Render Evaluation Results
     # -------------------------------------------------------------------------
-    st.divider()
-
     if eval_mode == "Single Model Deep-Dive":
         single_res: SingleModelEvaluationResult = st.session_state[eval_state_key]
         render_single_model_dashboard(single_res, dataset_name=dataset_name)
@@ -316,26 +313,26 @@ def render_model_evaluation_tab():
 
 def render_single_model_dashboard(res: SingleModelEvaluationResult, dataset_name: str):
     """Render comprehensive dashboard for a single model evaluation."""
-    st.markdown(f"### 📊 Evaluation Dashboard: {res.model_name}")
+    st.markdown(f"### Evaluation Dashboard: {res.model_name}")
     st.caption(f"Model Version: `{res.model_version}` | Timestamp: `{res.evaluated_at}` | Samples: `{res.total_samples}`")
 
     # KPI Metrics Row
     col_k1, col_k2, col_k3, col_k4, col_k5, col_k6 = st.columns(6)
     with col_k1:
-        st.metric("Accuracy", f"{res.accuracy:.1%}")
+        st.metric("Accuracy", f"{res.accuracy:.1%}", border=True, height="stretch")
     with col_k2:
-        st.metric("Macro-F1", f"{res.macro_f1:.1%}")
+        st.metric("Macro-F1", f"{res.macro_f1:.1%}", border=True, height="stretch")
     with col_k3:
-        st.metric("FR-F1", f"{res.fr_f1:.1%}", delta=f"P: {res.fr_precision:.0%} | R: {res.fr_recall:.0%}")
+        st.metric("FR-F1", f"{res.fr_f1:.1%}", delta=f"P: {res.fr_precision:.0%} | R: {res.fr_recall:.0%}", delta_color="off", delta_arrow="off", border=True)
     with col_k4:
-        st.metric("NFR-F1", f"{res.nfr_f1:.1%}", delta=f"P: {res.nfr_precision:.0%} | R: {res.nfr_recall:.0%}")
+        st.metric("NFR-F1", f"{res.nfr_f1:.1%}", delta=f"P: {res.nfr_precision:.0%} | R: {res.nfr_recall:.0%}", delta_color="off", delta_arrow="off", border=True)
     with col_k5:
-        st.metric("Classification Errors", res.total_errors, delta=f"{res.total_errors/res.total_samples:.1%}", delta_color="inverse")
+        st.metric("Errors", res.total_errors, delta=f"{res.total_errors/res.total_samples:.1%}", delta_color="off", delta_arrow="off", border=True)
     with col_k6:
-        st.metric("Avg Latency", f"{res.avg_latency_ms:.1f} ms", delta=f"{res.total_latency_seconds:.2f}s total")
+        st.metric("Avg Latency", f"{res.avg_latency_ms:.1f} ms", delta=f"{res.total_latency_seconds:.2f}s total", delta_color="off", delta_arrow="off", border=True)
 
     # Confusion Matrix Section
-    st.markdown("#### 🎯 Confusion Matrix & Error Heatmap")
+    st.markdown("#### Confusion Matrix & Error Heatmap")
     cm = res.confusion_matrix
     col_cm_plot, col_cm_summary = st.columns([3, 2], vertical_alignment="center")
 
@@ -355,7 +352,7 @@ def render_single_model_dashboard(res: SingleModelEvaluationResult, dataset_name
             nfr_prec = (tp / (tp + fp) * 100) if (tp + fp) > 0 else 0
 
             with st.container(border=True):
-                st.markdown("**Diagnostic Breakdown:**")
+                st.markdown("**Diagnostic Breakdown**")
                 st.markdown(
                     f"- **True FR (TN):** `{tn}` ({fr_rec:.1f}% Recall)\n"
                     f"- **False NFR (FP):** `{fp}` (False alarms on FR)\n"
@@ -363,8 +360,6 @@ def render_single_model_dashboard(res: SingleModelEvaluationResult, dataset_name
                     f"- **True NFR (TP):** `{tp}` ({nfr_rec:.1f}% Recall)\n"
                     f"- **NFR Precision:** `{nfr_prec:.1f}%`"
                 )
-
-    st.markdown("---")
 
     # Predictions Table with Filters
     st.markdown("#### Requirement Predictions & Inspection")
@@ -398,30 +393,33 @@ def render_single_model_dashboard(res: SingleModelEvaluationResult, dataset_name
         df_filtered[display_cols],
         width="stretch",
         height=320,
+        hide_index=True,
+        alt="Requirement predictions",
     )
 
     # Dedicated Misclassifications Table
     errors_df = res.predictions_df[~res.predictions_df["Is_Correct"]]
     if not errors_df.empty:
-        st.markdown(f"#### ⚠️ Error Analysis: Misclassified Requirements ({len(errors_df)})")
+        st.markdown(f"#### Error Analysis: Misclassified Requirements ({len(errors_df)})")
         st.markdown("Examine requirements where model prediction diverged from ground truth:")
         st.dataframe(
             errors_df[["Requirement_ID", "Requirement_Text", "Gold_Label", "Predicted_Label", "Prediction_Score"]],
             width="stretch",
+            hide_index=True,
+            alt="Misclassified requirements",
         )
     else:
-        st.success("🎉 Perfect Classification! Zero errors on this dataset.")
-
-    st.divider()
+        st.success("Perfect classification. Zero errors on this dataset.")
 
     # Export Section
-    st.markdown("#### 💾 Export Evaluation Deliverables")
+    st.markdown("#### Export Evaluation Deliverables")
     col_exp1, col_exp2 = st.columns(2)
 
     with col_exp1:
         csv_data = export_predictions_to_csv(res.predictions_df)
         st.download_button(
-            label="📥 Download Detailed Predictions (CSV)",
+            label="Download Detailed Predictions (CSV)",
+            icon=":material/download:",
             data=csv_data,
             file_name=f"{res.model_name.replace(' ', '_')}_{dataset_name}_predictions.csv",
             mime="text/csv",
@@ -432,7 +430,8 @@ def render_single_model_dashboard(res: SingleModelEvaluationResult, dataset_name
     with col_exp2:
         excel_data = export_evaluation_to_excel(res, dataset_name=dataset_name)
         st.download_button(
-            label="📊 Download Complete Audit Report (Excel .xlsx)",
+            label="Download Complete Audit Report (Excel .xlsx)",
+            icon=":material/table:",
             data=excel_data,
             file_name=f"{res.model_name.replace(' ', '_')}_{dataset_name}_report.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -443,16 +442,15 @@ def render_single_model_dashboard(res: SingleModelEvaluationResult, dataset_name
 
 def render_multi_model_dashboard(comp: MultiModelComparisonResult, dataset_name: str):
     """Render side-by-side comparison dashboard across multiple models."""
-    st.markdown("### 📊 Head-to-Head Model Comparison")
+    st.markdown("### Head-to-Head Model Comparison")
     st.caption(f"Evaluated across {len(comp.results)} models on identical test set of `{comp.total_samples}` samples.")
 
     # 1. Summary Comparison Table
     clean_table = comp.comparison_df[[c for c in comp.comparison_df.columns if not c.startswith("_")]]
-    st.dataframe(clean_table, width="stretch")
+    st.dataframe(clean_table, width="stretch", hide_index=True, alt="Model comparison")
 
     # 2. Side-by-Side Confusion Matrices
-    st.markdown("---")
-    st.markdown("#### 🎯 Side-by-Side Confusion Matrices")
+    st.markdown("#### Side-by-Side Confusion Matrices")
     st.caption("Visual error heatmaps across all selected models on the identical dataset:")
     model_keys = list(comp.results.keys())
     cm_cols = st.columns(len(model_keys))
@@ -470,34 +468,32 @@ def render_multi_model_dashboard(comp: MultiModelComparisonResult, dataset_name:
                 )
 
     # 3. Comparative Bar Charts
-    st.markdown("---")
     st.markdown("#### Performance Metrics Comparison")
     chart_data = comp.comparison_df.set_index("Model")[["_raw_acc", "_raw_macro_f1", "_raw_fr_f1", "_raw_nfr_f1"]]
     chart_data.columns = ["Accuracy", "Macro-F1", "FR-F1", "NFR-F1"]
-    st.bar_chart(chart_data, width="stretch")
+    st.bar_chart(chart_data, width="stretch", horizontal=True, stack=False, alt="Performance metrics by model")
 
     st.markdown("#### Inference Latency Comparison (ms / req)")
     latency_data = comp.comparison_df.set_index("Model")[["_raw_latency"]]
     latency_data.columns = ["Latency (ms)"]
-    st.bar_chart(latency_data, width="stretch")
+    st.bar_chart(latency_data, width="stretch", horizontal=True, alt="Latency in milliseconds by model")
 
     # 4. Model Disagreements
-    st.markdown("---")
-    st.markdown(f"#### 🔍 Model Disagreement Inspector ({len(comp.disagreements_df)} requirements)")
+    st.markdown(f"#### Model Disagreement Inspector ({len(comp.disagreements_df)} requirements)")
     if not comp.disagreements_df.empty:
         st.markdown(
             "The table below isolates requirements where the evaluated models produced conflicting predictions:"
         )
-        st.dataframe(comp.disagreements_df, width="stretch")
+        st.dataframe(comp.disagreements_df, width="stretch", hide_index=True, alt="Requirements where models disagree")
     else:
         st.success("All evaluated models produced 100% identical predictions across this dataset.")
 
     # 5. Export Section
-    st.divider()
-    st.markdown("#### 💾 Export Comparative Deliverables")
+    st.markdown("#### Export Comparative Deliverables")
     excel_bytes = export_comparison_to_excel(comp)
     st.download_button(
-        label="📊 Download Multi-Model Comparison Workbook (Excel .xlsx)",
+        label="Download Multi-Model Comparison Workbook (Excel .xlsx)",
+        icon=":material/table:",
         data=excel_bytes,
         file_name=f"multi_model_comparison_{dataset_name}.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

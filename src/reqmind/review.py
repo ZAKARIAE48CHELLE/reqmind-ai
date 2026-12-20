@@ -7,8 +7,8 @@ Supports:
 - Recording reviewer notes, audit flags, and computing review progress metrics.
 """
 
-from typing import Optional, List, Dict, Any
-from reqmind.schemas import RequirementLabel, RequirementRecord, ReviewStatus, AmbiguitySpan
+from typing import Optional, List, Dict, Any, Tuple
+from reqmind.schemas import DuplicateCandidate, RequirementLabel, RequirementRecord, ReviewStatus, AmbiguitySpan
 
 
 def update_requirement_review(
@@ -81,6 +81,26 @@ def reject_duplicate_candidate(
     return requirement
 
 
+def unique_duplicate_pairs(
+    requirements: List[RequirementRecord],
+) -> List[Tuple[RequirementRecord, DuplicateCandidate]]:
+    """List each duplicate pair once, although both requirements name each other as candidates."""
+    pairs = {}
+    for req in requirements:
+        for cand in req.duplicate_candidates:
+            pairs.setdefault(frozenset((req.requirement_id, cand.candidate_id)), (req, cand))
+    return list(pairs.values())
+
+
+def review_duplicate_pair(
+    first: RequirementRecord, second: RequirementRecord, confirmed: bool, notes: Optional[str] = None
+) -> None:
+    """Record one reviewer decision on both requirements of a pair."""
+    decide = confirm_duplicate_candidate if confirmed else reject_duplicate_candidate
+    decide(first, candidate_id=second.requirement_id, notes=notes)
+    decide(second, candidate_id=first.requirement_id, notes=notes)
+
+
 def get_review_metrics(requirements: List[RequirementRecord]) -> Dict[str, Any]:
     """Compute aggregate progress and review metrics across a set of requirements."""
     total = len(requirements)
@@ -121,12 +141,13 @@ def get_review_metrics(requirements: List[RequirementRecord]) -> Dict[str, Any]:
         if getattr(req, "is_uncertain", False):
             uncertain_count += 1
         total_ambiguities += len(req.ambiguities)
-        for cand in req.duplicate_candidates:
-            dup_candidates += 1
-            if cand.flag == "confirmed duplicate":
-                dup_confirmed += 1
-            elif cand.flag == "rejected duplicate":
-                dup_rejected += 1
+
+    for _, cand in unique_duplicate_pairs(requirements):
+        dup_candidates += 1
+        if cand.flag == "confirmed duplicate":
+            dup_confirmed += 1
+        elif cand.flag == "rejected duplicate":
+            dup_rejected += 1
 
     reviewed_count = total - status_counts[ReviewStatus.PENDING]
     completion_rate = (reviewed_count / total) * 100.0

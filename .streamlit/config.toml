@@ -3,11 +3,84 @@ headless = false
 runOnSave = true
 fileWatcherType = "poll"
 folderWatchBlacklist = [".venv", "mlruns", "models", ".git", ".pytest_cache"]
+enableStaticServing = true
 
 [logger]
 level = "error"
 
 [client]
-toolbarMode = "auto"
+toolbarMode = "viewer"
 showErrorDetails = "stacktrace"
 
+[theme]
+font = "Geist, sans-serif"
+headingFont = "Geist, sans-serif"
+codeFont = "'Geist Mono', monospace"
+baseRadius = "10px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+headingFontSizes = ["2rem", "1.625rem", "1.375rem", "1.0625rem", "1rem", "0.875rem"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 600
+paddingTop = "1rem"
+paddingBottom = "4rem"
+
+# Served locally so the interface looks the same without internet.
+[[theme.fontFaces]]
+family = "Geist"
+url = "app/static/geist.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Geist Mono"
+url = "app/static/geist-mono.woff2"
+weight = "100 900"
+
+[theme.light]
+primaryColor = "#3F45A8"
+backgroundColor = "#FAFAFD"
+secondaryBackgroundColor = "#F0F1F7"
+textColor = "#15172B"
+borderColor = "#DFE1EC"
+linkColor = "#3F45A8"
+blueColor = "#3F45A8"
+codeTextColor = "#3F45A8"
+codeBackgroundColor = "#F0F1F7"
+dataframeHeaderBackgroundColor = "#F0F1F7"
+chartCategoricalColors = ["#3F45A8", "#0F7C74", "#C2711A", "#7A7F99"]
+
+[theme.dark]
+primaryColor = "#6A72E2"
+backgroundColor = "#0C0D14"
+secondaryBackgroundColor = "#1A1D2B"
+textColor = "#ECEDF6"
+borderColor = "#272A3D"
+linkColor = "#A9AFF5"
+blueColor = "#8D95F0"
+codeTextColor = "#B9BEF7"
+codeBackgroundColor = "#1A1D2B"
+dataframeHeaderBackgroundColor = "#1A1D2B"
+chartCategoricalColors = ["#8D95F0", "#3FC1B0", "#F0A95A", "#9A9FBD"]
+
+[theme.light.sidebar]
+backgroundColor = "#14162B"
+secondaryBackgroundColor = "#262A50"
+textColor = "#E9EAF8"
+borderColor = "#2E3259"
+primaryColor = "#8D95F0"
+linkColor = "#B9BEF7"
+codeBackgroundColor = "#262A50"
+codeTextColor = "#C9CDFB"
+
+[theme.dark.sidebar]
+backgroundColor = "#11131F"
+secondaryBackgroundColor = "#1F2238"
+textColor = "#E9EAF8"
+borderColor = "#272A3D"
+primaryColor = "#8D95F0"
+linkColor = "#B9BEF7"
+codeBackgroundColor = "#1F2238"
+codeTextColor = "#C9CDFB"
