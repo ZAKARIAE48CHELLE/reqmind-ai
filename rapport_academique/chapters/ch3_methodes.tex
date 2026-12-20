@@ -56,8 +56,10 @@ classes dans l'échantillon d'entraînement, contrairement à la décision brute
 qui ne dépend que du signe de la marge.
 
 \subsection{Transformer DeBERTa-v3-small}
-Le Modèle~3 est un Transformer pré-entraîné \texttt{microsoft/deberta-v3-small} (44 millions de paramètres)
-finement ajusté sur la tâche de classification. Il s'appuie sur l'architecture DeBERTa originale~\cite{he2021deberta},
+Le Modèle~3 est un Transformer pré-entraîné \texttt{microsoft/deberta-v3-small} finement ajusté
+sur la tâche de classification. Il compte environ 141,9~millions de paramètres, dont 98,4~millions pour la
+seule matrice de plongements du vocabulaire (128\,100 entrées) et 42,9~millions pour l'encodeur~; les quelque
+44~millions souvent cités pour ce modèle excluent cette matrice. Il s'appuie sur l'architecture DeBERTa originale~\cite{he2021deberta},
 raffinée dans sa troisième version par un pré-entraînement de type ELECTRA et un partage d'embeddings
 désenchevêtré par gradient~\cite{he2023debertav3}. Son principe distinctif --- l'attention désenchevêtrée
 (\textit{disentangled attention}) --- représente séparément le contenu lexical d'un terme et sa position

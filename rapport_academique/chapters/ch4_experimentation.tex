@@ -149,9 +149,9 @@ médiane est de 14~mots pour chacune, et la moitié des exigences compte entre 1
 
 Aucun texte n'est commun à deux partitions, à la casse et aux espaces près. Les deux modèles \textsc{svm}
 livrés ont été ajustés sur les 4\,748 exemples, et DeBERTa-v3-small sur les 3\,798 de la partition
-d'entraînement. La partition de test a servi à un premier comparatif de modèles classiques, où le
-\textsc{svm} de référence atteint 89,56\,\% d'exactitude (124 erreurs)~; elle n'a été utilisée ni pour
-optimiser le \textsc{svm} calibré, ni pour régler DeBERTa-v3-small, et ces deux modèles n'y ont pas été évalués.
+d'entraînement. La partition de test a d'abord servi à un comparatif de modèles classiques~; elle n'a été utilisée ni pour
+optimiser le \textsc{svm} calibré, ni pour régler DeBERTa-v3-small. Les trois modèles y sont évalués à la
+section~\ref{sec:resultats_test}.
 
 \subsection{Limites des données}
 Certaines étiquettes restent discutables~: l'exigence \textit{«~The administrator shall have the ability to
@@ -238,7 +238,10 @@ dans chaque direction.
 
 La taille réduite du banc impose toutefois une lecture prudente~: l'intervalle de confiance de Wilson à
 95\,\% s'étend de 88,6\,\% à 99,1\,\% pour DeBERTa-v3-small, et de 68,2\,\% à 88,2\,\% pour le \textsc{svm}
-optimisé. L'ordre de grandeur de l'écart compte donc davantage que sa valeur exacte.
+optimisé. L'ordre de grandeur de l'écart compte donc davantage que sa valeur exacte. L'écart
+lui-même est significatif selon le test de McNemar~\cite{mcnemar1947}, qui compare deux modèles sur les seuls
+exemples où un seul des deux se trompe~: $p<0{,}001$ face au \textsc{svm} de référence et $p=0{,}002$ face au
+\textsc{svm} optimisé. DeBERTa-v3-small corrige 12 erreurs du premier et 10 du second sans en ajouter.
 
 \section{Résultats de classification --- partition de validation (950 exemples)}
 \label{sec:resultats_banc2}
@@ -299,8 +302,9 @@ et 99,68\,\% d'exactitude, mais ces scores mesurent la restitution d'exemples d�
 généralisation. Ils sont donc écartés de la comparaison. L'écart de plus de 11~points avec le
 tableau~\ref{tab:banc2} illustre l'effet d'une fuite de données sur une évaluation.
 
-Les deux bancs d'essai désignent ainsi le même modèle, avec une avance variable~: 1,69~point sur la
-partition issue du corpus et 20,00~points sur les exigences rédigées indépendamment. Les \textsc{svm} perdent
+Les deux bancs d'essai placent ainsi le même modèle en tête, avec une avance variable~: 20,00~points sur les
+exigences rédigées indépendamment, mais 1,69~point sur la partition issue du corpus, un écart non significatif
+face au \textsc{svm} de référence (test de McNemar, $p=0{,}13$). Les \textsc{svm} perdent
 de 7 à 11~points en changeant de banc, ce qui rejoint le constat de l'étude préliminaire
 (section~\ref{sec:donnees_g1}) sur la sensibilité des représentations lexicales au vocabulaire du corpus.
 
@@ -317,7 +321,71 @@ Sur la partition de validation, DeBERTa-v3-small classe \FR, avec une confiance 
 paraît ici plus plausible que l'étiquette, ce qui suggère qu'une partie des erreurs mesurées provient du
 bruit d'annotation. Ces cas justifient la revue humaine décrite au chapitre~\ref{chap:architecture}.
 
+\section{Résultats de classification --- partition de test (\texorpdfstring{1\,188}{1 188} exemples)}
+\label{sec:resultats_test}
+Le troisième banc d'essai est la partition de test de 1\,188 exigences (780 \FR, 408 \NFR), qui n'a servi ni
+à l'entraînement ni au réglage des modèles comparés. Il vérifie si l'avance observée en validation se maintient.
+Le tableau~\ref{tab:test_equitable} compare d'abord les trois modèles entraînés sur les mêmes 3\,798 exemples.
+
+\begin{table}[H]
+\centering
+\caption{Résultats sur la partition de test, modèles entraînés sur 3\,798 exemples ($N=1\,188$)}
+\label{tab:test_equitable}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{SVM de réf.} & \textbf{SVM optimisé} & \textbf{DeBERTa-v3-small} \\
+\midrule
+Exactitude & 88,22\,\% (1\,048) & 88,05\,\% (1\,046) & \textbf{89,23\,\% (1\,060)} \\
+Macro-F1 & 86,62\,\% & 86,65\,\% & \textbf{87,97\,\%} \\
+F1 \FR & 91,24\,\% & 90,97\,\% & \textbf{91,86\,\%} \\
+F1 \NFR & 82,01\,\% & 82,34\,\% & \textbf{84,08\,\%} \\
+Rappel \NFR & 78,19\,\% & 81,13\,\% & \textbf{82,84\,\%} \\
+Erreurs totales & 140 & 142 & \textbf{128} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+DeBERTa-v3-small obtient 89,23\,\% d'exactitude (intervalle de Wilson à 95\,\%~: 87,3 à 90,9\,\%) et 87,97\,\% de
+Macro-F1, des valeurs très proches de celles de la validation (89,16\,\% et 88,05\,\%). Il conserve les
+meilleures valeurs, mais son avance d'environ un point d'exactitude n'est significative ni face au \textsc{svm}
+de référence ($p=0{,}30$), ni face au \textsc{svm} optimisé ($p=0{,}22$), selon le test de McNemar.
+
+Le tableau~\ref{tab:test_livres} présente ensuite les modèles tels qu'ils sont livrés dans l'application. Les deux
+\textsc{svm} y ont été ajustés sur 4\,748 exemples, soit 25\,\% de données de plus que DeBERTa-v3-small, et le
+\textsc{svm} optimisé y figure avec sa décision calibrée.
+
+\begin{table}[H]
+\centering
+\caption{Résultats des modèles livrés sur la partition de test ($N=1\,188$)}
+\label{tab:test_livres}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{SVM de réf.} & \textbf{SVM opt. calibré} & \textbf{DeBERTa-v3-small} \\
+\midrule
+Exemples d'entraînement & 4\,748 & 4\,748 & 3\,798 \\
+Exactitude & \textbf{89,56\,\% (1\,064)} & 89,23\,\% (1\,060) & 89,23\,\% (1\,060) \\
+Macro-F1 & \textbf{88,18\,\%} & 87,80\,\% & 87,97\,\% \\
+F1 \FR & \textbf{92,22\,\%} & 91,97\,\% & 91,86\,\% \\
+F1 \NFR & \textbf{84,14\,\%} & 83,63\,\% & 84,08\,\% \\
+Rappel \NFR & 80,64\,\% & 80,15\,\% & \textbf{82,84\,\%} \\
+Erreurs totales & \textbf{124} & 128 & 128 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les trois modèles livrés sont ici équivalents~: le \textsc{svm} de référence devance DeBERTa-v3-small de quatre
+exigences seulement, un écart non significatif ($p=0{,}78$), et le \textsc{svm} calibré commet le même nombre
+d'erreurs que lui. DeBERTa-v3-small retrouve toutefois davantage d'exigences \NFR{} (338 sur 408, contre 329
+et 327).
+
+Aucun modèle ne s'impose donc sur des exigences proches du corpus. L'avantage démontré de DeBERTa-v3-small
+porte sur les formulations rédigées indépendamment (section~\ref{sec:resultats_banc1}), et c'est ce critère qui
+justifie son choix lorsque les documents analysés s'éloignent des données d'entraînement.
+
 \section{Résultats de détection d'ambiguïté}
+
 \label{sec:resultats_ambiguite}
 Le moteur de règles a été évalué sur un jeu étalon d'ambiguïté (85 exigences~: 59
 ambiguës, 26 claires). Le tableau~\ref{tab:ambiguite} rapporte les résultats au niveau de la phrase
@@ -412,8 +480,8 @@ Exactitude, banc humain & 76,67\,\% & 80,00\,\% & \textbf{96,67\,\%} \\
 
 Ce compromis latence/robustesse motive la recommandation de déploiement hybride retenue pour le système~:
 le SVM optimisé calibré pour un retour instantané pendant la frappe dans un éditeur interactif, et
-DeBERTa-v3-small pour les audits de conformité par lot et les validations formelles où l'exactitude prime
-sur le temps de réponse. Aucun des deux modèles n'a été écarté au profit de l'autre, précisément parce
+DeBERTa-v3-small pour les audits par lot, où le temps de réponse importe peu, en particulier lorsque les
+formulations s'éloignent du corpus d'entraînement. Aucun des deux modèles n'a été écarté au profit de l'autre, précisément parce
 qu'ils répondent à des contraintes opérationnelles différentes et non comparables sur un seul axe.
 
 \section{Discussion et limites scientifiques}
@@ -433,7 +501,7 @@ corpus PROMISE en distingue onze.
 modèles \textsc{svm} dépendent du vocabulaire de leur corpus d'entraînement et perdent de 7 à 11~points sur le
 banc humain indépendant.
 
-\textbf{Coût d'inférence du Transformer.} DeBERTa-v3-small, bien que supérieur en généralisation, nécessite
+\textbf{Coût d'inférence du Transformer.} DeBERTa-v3-small, bien que supérieur sur le banc humain, nécessite
 une latence environ 40 fois supérieure à celle du \textsc{svm} optimisé et une empreinte disque d'environ 541~Mo, ce qui limite son usage en
 l'état sur un dispositif à ressources contraintes sans quantization (par exemple INT8 ou export ONNX, non
 réalisés dans ce projet).
@@ -460,8 +528,9 @@ domaine, le risque de faux positifs d'un modèle générique sur des spécificat
 élevé.
 
 \section*{Conclusion du chapitre}
-L'évaluation place DeBERTa-v3-small en tête sur les deux bancs d'essai (96,67\,\% contre 76,67 et 80,00\,\% sur
-le banc humain~; 89,16\,\% contre 87,47 et 86,63\,\% sur la partition de validation), au prix d'une latence
+L'évaluation montre un avantage net de DeBERTa-v3-small sur les exigences rédigées indépendamment (96,67\,\%
+contre 76,67 et 80,00\,\%), mais aucune différence significative sur la partition de test (89,23\,\% contre 88,22 et
+88,05\,\% à données d'entraînement égales~; 89,56 et 89,23\,\% pour les \textsc{svm} livrés). Cet avantage se paie d'une latence
 environ 40 fois supérieure à celle du \textsc{svm} optimisé, qui reste adapté à l'usage interactif. La détection d'ambiguïté
 atteint un score parfait dont la portée doit être relativisée au regard de la nature partiellement
 synthétique du jeu d'évaluation disponible, et la similarité sémantique, bien qu'améliorée par des

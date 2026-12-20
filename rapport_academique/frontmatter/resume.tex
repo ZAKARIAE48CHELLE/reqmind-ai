@@ -14,9 +14,9 @@ un \textsc{svm} optimisé combinant n-grammes de mots et de caractères avec cal
 Transformer \textbf{DeBERTa-v3-small} finement ajusté par attention désenchevêtrée. Sur un banc d'essai de
 60 exigences annotées manuellement, DeBERTa-v3-small atteint une exactitude de \textbf{96,67\,\%} (Macro-F1
 96,67\,\%), contre 76,67\,\% pour le \textsc{svm} de référence et 80,00\,\% pour le \textsc{svm} optimisé.
-Sur une partition de validation de 950 exemples tenue à l'écart de l'entraînement des trois modèles,
-DeBERTa-v3-small conserve l'avantage avec un écart plus réduit (89,16\,\%, contre 87,47\,\% pour le \textsc{svm}
-de référence et 86,63\,\% pour le \textsc{svm} optimisé), au prix d'une latence nettement supérieure. Le moteur d'ambiguïté atteint 100\,\% de précision et de rappel
+Sur une partition de test de 1\,188 exigences issues du corpus, les écarts ne sont pas significatifs
+(89,23\,\%, contre 88,22\,\% pour le \textsc{svm} de référence et 88,05\,\% pour le \textsc{svm} optimisé, à données
+d'entraînement égales), et la latence de DeBERTa-v3-small est nettement supérieure. Le moteur d'ambiguïté atteint 100\,\% de précision et de rappel
 sur le jeu étalon disponible (en partie généré par gabarit, donc à interpréter avec prudence), et le moteur
 de similarité sémantique, renforcé par des garde-fous de négation et de conflit numérique, atteint un
 F1-score de 69,33\,\% avec une précision de 53,06\,\%, alors que le \textsc{tf-idf} seul ne retrouve aucun doublon. L'ensemble du système est validé
@@ -47,9 +47,9 @@ Three classifiers were trained and compared: a baseline linear \textsc{svm} on \
 optimized \textsc{svm} combining word and character n-grams with Platt calibration, and a fine-tuned
 \textbf{DeBERTa-v3-small} Transformer using disentangled attention. On a 60-example human-annotated
 benchmark, DeBERTa-v3-small reaches \textbf{96.67\,\%} accuracy (Macro-F1 96.67\,\%), against 76.67\,\% for
-the baseline \textsc{svm} and 80.00\,\% for the optimized \textsc{svm}. On a 950-example validation split
-held out from the training of all three models, DeBERTa-v3-small keeps a smaller lead (89.16\,\%, against
-87.47\,\% for the baseline \textsc{svm} and 86.63\,\% for the optimized \textsc{svm}), at the cost of a much higher latency. The
+the baseline \textsc{svm} and 80.00\,\% for the optimized \textsc{svm}. On a 1,188-example test split from the corpus, the differences are not significant (89.23\,\%, against 88.22\,\% for
+the baseline \textsc{svm} and 88.05\,\% for the optimized \textsc{svm}, with equal training data), and
+DeBERTa-v3-small has a much higher latency. The
 ambiguity engine reaches 100\,\% precision and recall on the available gold set (partly template-generated,
 hence interpreted with caution), and the semantic similarity engine, reinforced by negation and numeric
 conflict guards, reaches a 69.33\,\% F1-score with 53.06\,\% precision, whereas \textsc{tf-idf} alone finds no duplicate. The

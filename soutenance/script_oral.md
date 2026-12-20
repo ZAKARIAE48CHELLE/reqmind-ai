@@ -54,7 +54,7 @@ Voyons les données d'entraînement. Le jeu brut contient 6 117 exigences en an
 
 ### Diapositive 14 : Trois classifieurs de complexité croissante (50 s, repère 7:15)
 
-Pour la première tâche, nous n'avons pas choisi directement le modèle le plus complexe. Le premier modèle est un SVM linéaire sur TF-IDF : il regarde quels mots sont présents. Le deuxième ajoute des suites de caractères, pondère les classes et calibre ses scores pour en faire des probabilités exploitables. Le troisième, DeBERTa-v3-small, est un Transformer pré-entraîné de 44 millions de paramètres que nous avons ajusté sur nos données : il représente les mots dans leur contexte. Cette progression permet de savoir si la complexité supplémentaire se justifie.
+Pour la première tâche, nous n'avons pas choisi directement le modèle le plus complexe. Le premier modèle est un SVM linéaire sur TF-IDF : il regarde quels mots sont présents. Le deuxième ajoute des suites de caractères, pondère les classes et calibre ses scores pour en faire des probabilités exploitables. Le troisième, DeBERTa-v3-small, est un Transformer pré-entraîné que nous avons ajusté sur nos données. Il compte environ 142 millions de paramètres, dont 98 pour le seul vocabulaire, et il représente les mots dans leur contexte. Cette progression permet de savoir si la complexité supplémentaire se justifie.
 
 ### Diapositive 15 : Six règles pour repérer l'invérifiable (45 s, repère 8:05)
 
@@ -64,19 +64,19 @@ La deuxième tâche, l'ambiguïté, repose sur six règles alignées sur la norm
 
 La troisième tâche est la plus délicate. Chaque phrase est transformée en vecteur par MiniLM, et on mesure l'angle entre deux vecteurs : c'est la similarité cosinus. Regardez cet exemple : la seconde phrase ajoute seulement « not ». L'obligation est opposée, et pourtant la similarité atteint 0,904. Nous avons donc ajouté deux garde-fous : l'un détecte une négation présente d'un seul côté, l'autre des valeurs numériques divergentes. Si l'un se déclenche, la paire est reclassée « proche mais différente », quel que soit son score.
 
-### Diapositive 17 : Deux bancs d'essai, une métrique de synthèse (50 s, repère 9:45)
+### Diapositive 17 : Trois bancs d'essai, une métrique de synthèse (50 s, repère 9:45)
 
-Comment avons-nous évalué la classification ? Sur deux bancs complémentaires. Le premier contient 60 exigences rédigées à la main pour le test, équilibrées, dont aucune ne vient du corpus. Il mesure la capacité à traiter des formulations nouvelles. Le second contient 950 exigences du corpus, mises de côté pendant l'entraînement des modèles comparés. Pour arbitrer, nous utilisons le Macro-F1 : la moyenne des F1 des deux classes, à poids égal. Un modèle qui prédirait toujours « fonctionnel » aurait une exactitude correcte, mais un mauvais Macro-F1.
+Comment avons-nous évalué la classification ? Sur trois bancs complémentaires. Le premier contient 60 exigences rédigées à la main pour le test, équilibrées, dont aucune ne vient du corpus. Il mesure la capacité à traiter des formulations nouvelles. Les deux autres viennent du corpus : 950 exigences de validation, puis 1 188 exigences de test, qui n'ont servi ni à l'entraînement ni au réglage des modèles comparés. Pour arbitrer, nous utilisons le Macro-F1 : la moyenne des F1 des deux classes, à poids égal. Un modèle qui prédirait toujours « fonctionnel » aurait une exactitude correcte, mais un mauvais Macro-F1.
 
 ## 4. Résultats
 
 ### Diapositive 19 : Sur des phrases inédites, DeBERTa ne fait que 2 erreurs (55 s, repère 10:35)
 
-Passons aux résultats. Sur le banc humain, DeBERTa atteint 96,67 % d'exactitude, soit 58 exigences sur 60. Le SVM de référence obtient 76,67 % et le SVM optimisé 80 %. Selon le Macro-F1, notre critère, DeBERTa est aussi premier, avec 96,67 %. On passe de 14 erreurs à 2. Il faut rester prudent : 60 exemples, c'est peu. L'intervalle de confiance à 95 % va de 88,6 à 99,1 % pour DeBERTa, et de 68,2 à 88,2 % pour le SVM optimisé. L'écart est net, mais sa valeur exacte ne l'est pas.
+Passons aux résultats. Sur le banc humain, DeBERTa atteint 96,67 % d'exactitude, soit 58 exigences sur 60. Le SVM de référence obtient 76,67 % et le SVM optimisé 80 %. Selon le Macro-F1, notre critère, DeBERTa est aussi premier, avec 96,67 %. On passe de 14 erreurs à 2. Il faut rester prudent : 60 exemples, c'est peu. L'intervalle de confiance à 95 % va de 88,6 à 99,1 % pour DeBERTa, et de 68,2 à 88,2 % pour le SVM optimisé. L'écart est statistiquement significatif, mais sa valeur exacte reste incertaine.
 
-### Diapositive 20 : Sur le corpus, l'avantage se réduit à 1,69 point (60 s, repère 11:30)
+### Diapositive 20 : Sur le corpus, aucun modèle ne s'impose (60 s, repère 11:30)
 
-Que devient cet avantage sur le second banc ? DeBERTa reste premier sur toutes les métriques, avec 89,16 % d'exactitude contre 87,47 % pour le SVM de référence. L'écart n'est plus que de 1,69 point. Le gain porte surtout sur la classe minoritaire : 279 exigences non fonctionnelles retrouvées, contre 257. Le SVM optimisé ne dépasse pas la référence ici ; son apport est ailleurs, dans la calibration. Nous avons aussi écarté des scores de 99 % : ils provenaient de SVM réentraînés sur ces mêmes exemples. C'était une fuite de données, pas une performance.
+Que devient cet avantage sur des exigences proches du corpus ? Il se réduit fortement. Sur les 1 188 exigences de test, DeBERTa atteint 89,23 % d'exactitude, contre 88,22 % pour le SVM de référence, à données d'entraînement égales. Cet écart d'un point n'est pas significatif. Les SVM livrés, entraînés sur 25 % de données en plus, font jeu égal : 89,56 et 89,23 %. Point positif, DeBERTa obtient presque le même score en validation et en test. Nous avons aussi écarté des scores de 99 %, obtenus par des SVM sur des exemples déjà vus : c'était une fuite de données, pas une performance.
 
 ### Diapositive 21 : Ambiguïté : 100 %, un score à relativiser (50 s, repère 12:30)
 
@@ -88,7 +88,7 @@ Pour les doublons, nous avons comparé trois configurations sur 55 paires. Le TF
 
 ### Diapositive 23 : Deux usages, deux modèles (45 s, repère 14:15)
 
-Faut-il alors ne garder que DeBERTa ? Pas nécessairement. Il met 14,66 millisecondes par exigence, contre 0,35 pour le SVM optimisé, soit environ 40 fois plus, et il occupe 541 mégaoctets au lieu de 1,8. Nous recommandons donc un déploiement hybride. Le SVM optimisé convient au retour instantané pendant la saisie, avec des probabilités calibrées. DeBERTa convient aux audits par lot, quand l'exactitude prime. Cette recommandation est la nôtre ; l'application laisse aujourd'hui l'utilisateur choisir son modèle.
+Faut-il alors ne garder que DeBERTa ? Pas nécessairement. Il met 14,66 millisecondes par exigence, contre 0,35 pour le SVM optimisé, soit environ 40 fois plus, et il occupe 541 mégaoctets au lieu de 1,8. Nous recommandons donc un déploiement hybride. Le SVM optimisé convient au retour instantané pendant la saisie, avec des probabilités calibrées. DeBERTa convient aux audits par lot, surtout quand les formulations s'éloignent du corpus. Cette recommandation est la nôtre ; l'application laisse aujourd'hui l'utilisateur choisir son modèle.
 
 ## 5. Démonstration
 
@@ -104,7 +104,7 @@ Ces deux écrans résument ce que nous venons de voir. À gauche, les trois term
 
 ### Diapositive 28 : Une chaîne complète, mesurée et auditable (45 s, repère 18:40)
 
-Que retenir ? Le projet livre une chaîne locale complète, du document brut au rapport exporté. Pour classer, DeBERTa est le meilleur des trois modèles sur les deux bancs. Pour clarifier, les règles donnent des alertes explicables. Pour rapprocher, aucun doublon du jeu étalon n'est manqué, mais la précision reste à améliorer. Au-delà des scores, notre apport tient surtout à deux choix : séparer la prédiction de la décision humaine, et dire clairement ce que chaque mesure prouve et ne prouve pas.
+Que retenir ? Le projet livre une chaîne locale complète, du document brut au rapport exporté. Pour classer, DeBERTa est nettement meilleur sur des formulations nouvelles, mais aucun modèle ne s'impose sur le test issu du corpus. Pour clarifier, les règles donnent des alertes explicables. Pour rapprocher, aucun doublon du jeu étalon n'est manqué, mais la précision reste à améliorer. Au-delà des scores, notre apport tient surtout à deux choix : séparer la prédiction de la décision humaine, et dire clairement ce que chaque mesure prouve et ne prouve pas.
 
 ### Diapositive 29 : Des limites identifiées, des suites concrètes (50 s, repère 19:25)
 
@@ -167,6 +167,10 @@ Secours de la démonstration, étapes 3 et 4 : commenter d'abord l'écran de gau
 ### Diapositive 43 : Secours démo (4/4) : approuver avec une note
 
 Secours de la démonstration, étape 5 : une exigence sur cinq est approuvée, soit 20 %. La note de justification est enregistrée avec le statut.
+
+### Diapositive 44 : Test : les modèles livrés font jeu égal
+
+À montrer si le jury demande les résultats sur le test. Les SVM livrés ont été entraînés sur 4 748 exigences, DeBERTa sur 3 798. Le SVM de référence a quatre erreurs de moins que DeBERTa, ce qui n'est pas significatif. Le test de McNemar compare deux modèles sur les seules exigences où un seul des deux se trompe.
 
 ## Parcours de démonstration (3 minutes)
 

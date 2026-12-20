@@ -9,7 +9,6 @@
 ## Éléments absents
 - **Logo de l'EMSI**, non trouvé dans le projet. À ajouter sur la page de titre et la diapositive 30.
 - **Provenance du jeu de données élargi** et protocole d'étiquetage (question 5).
-- **Évaluation des trois modèles sur la partition de test** de 1 188 exigences (question 9).
 
 ## Choix à connaître
 - L'écran de revue humaine (diapositive 43) est recadré, car il affichait un nom interne de version du modèle.

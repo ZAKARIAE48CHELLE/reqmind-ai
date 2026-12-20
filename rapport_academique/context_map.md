@@ -97,7 +97,7 @@ Les deux filières de données/modèles (voir note en tête) sont distinguées p
 - Sous-partition DeBERTa : 3 798 train / 950 validation (prélevés dans les 4 748, test de 1 188 resté scellé) | reports/phases/model_optimization_step3.md:8 | Ch4
 - Modèle 1 — Baseline : Word TF-IDF (n-grammes 1,2, tf sous-linéaire) + LinearSVC C=1.0, perte hinge, probabilité = sigmoïde synthétique sur la fonction de décision | docs/model_comparison.md:25, docs/architecture.md:171-179 | Ch3
 - Modèle 2 — SVM optimisé calibré : FeatureUnion mots(1,2)+caractères(3,5), `class_weight='balanced'`, `CalibratedClassifierCV` (Platt, 5-fold CV), perte squared hinge | docs/model_comparison.md:26 | Ch3
-- Modèle 3 — DeBERTa-v3-small : 44M paramètres, attention désenchevêtrée, perte cross-entropy + label smoothing 0,1, AdamW, warmup, softmax | docs/model_comparison.md:27, docs/final_project_report.md:96 | Ch3
+- Modèle 3 — DeBERTa-v3-small : 141,9M paramètres (98,4M plongements + 42,9M encodeur + tête ; les 44M cités excluent les plongements), attention désenchevêtrée, perte cross-entropy + label smoothing 0,1, AdamW, warmup, softmax | docs/model_comparison.md:27, docs/final_project_report.md:96 | Ch3
 - Artefacts : `models/tfidf_svm_pipeline.joblib`, `models/optimized_svm_bundle.joblib` (~6,8 Mo), `models/deberta_v3_small_final/` (model.safetensors 541,30 Mo) | README.md:52-55, reports/phases/model_optimization_step3.md:7 | Ch3/Ch4
 
 ## Résultats [G2] — Step 2 (SVM optimisé, audit réconcilié, sur split 80/20 interne N=4748)
@@ -185,3 +185,8 @@ Les deux filières de données/modèles (voir note en tête) sont distinguées p
 - Tailles réelles : clf_tfidf_svm 0,35 Mo ; clf_optimized_svm 1,76 Mo | models/ | Ch4
 - Contrats Pydantic et six règles d'ambiguïté repris du code | src/reqmind/schemas.py, src/reqmind/ambiguity.py | Ch2/Ch3
 - Test de 1 188 ex. : SVM réf. 89,56 % (124 erreurs) | reports/results/reqmind_model_comparison.csv, models/ReqMind_AI_Model_Benchmark_With_Training.ipynb | Ch4
+
+## Évaluation sur la partition de test (2026-12-20, N=1 188)
+- Entraînés sur 3 798 ex. : SVM réf. 88,22 %/86,62 % ; SVM optimisé (marge) 88,05 %/86,65 % ; DeBERTa 89,23 %/87,97 % (1 060/1 188, matrice [[722,58],[70,338]]) | recalculé | Ch4
+- Modèles livrés : SVM réf. (4 748 ex.) 89,56 %/88,18 % ; SVM optimisé calibré (4 748 ex.) 89,23 %/87,80 % | recalculé | Ch4
+- McNemar exact, DeBERTa contre SVM réf./optimisé : banc humain p=0,0005/0,002 ; validation p=0,13/0,024 ; test p=0,30/0,22 ; modèles livrés sur le test p=0,78/1,00 | recalculé | Ch4

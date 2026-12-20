@@ -1,6 +1,6 @@
 # Plan du support de soutenance
 
-43 diapositives : 31 pour la présentation, 12 annexes. Durée visée : environ 20 minutes, démonstration de 3 minutes comprise.
+44 diapositives : 31 pour la présentation, 13 annexes. Durée visée : environ 20 minutes, démonstration de 3 minutes comprise.
 
 | N° | Section | Titre | Message ou sous-titre | Source dans le rapport |
 |---|---|---|---|---|
@@ -17,22 +17,22 @@
 | 11 | 3. Architecture et méthodes | Architecture et méthodes | Les données, les modèles et les garde-fous | — |
 | 12 | 3. Architecture et méthodes | La prédiction et la décision restent séparées | Deux champs distincts : ce que dit le modèle, ce que décide l'humain | 2.1 ; 2.2 ; 2.5 |
 | 13 | 3. Architecture et méthodes | 5 936 exigences, deux tiers fonctionnelles | Le déséquilibre, identique dans les trois partitions, interdit de juger sur la seule exactitude | 4.3 ; tab. 4.3 ; fig. 4.1 |
-| 14 | 3. Architecture et méthodes | Trois classifieurs de complexité croissante | Comparer mesure ce que le Transformer apporte vraiment, et à quel prix | 3.1 ; 4.9 |
+| 14 | 3. Architecture et méthodes | Trois classifieurs de complexité croissante | Comparer mesure ce que le Transformer apporte vraiment, et à quel prix | 3.1 ; 4.10 |
 | 15 | 3. Architecture et méthodes | Six règles pour repérer l'invérifiable | Chaque alerte montre le terme exact et propose une clarification mesurable | 3.2 ; tab. 3.1 |
-| 16 | 3. Architecture et méthodes | Deux phrases proches peuvent dire l'inverse | Les garde-fous rattrapent ce que la similarité ne voit pas | 3.3 ; 4.8 |
-| 17 | 3. Architecture et méthodes | Deux bancs d'essai, une métrique de synthèse | Le Macro-F1 empêche un modèle de sacrifier la classe minoritaire | 3.4 ; 4.5 ; 4.6 |
+| 16 | 3. Architecture et méthodes | Deux phrases proches peuvent dire l'inverse | Les garde-fous rattrapent ce que la similarité ne voit pas | 3.3 ; 4.9 |
+| 17 | 3. Architecture et méthodes | Trois bancs d'essai, une métrique de synthèse | Le Macro-F1 empêche un modèle de sacrifier la classe minoritaire | 3.4 ; 4.5 ; 4.6 ; 4.7 |
 | 18 | 4. Résultats | Résultats | Ce qui est mesuré, et jusqu'où on peut l'affirmer | — |
 | 19 | 4. Résultats | Sur des phrases inédites, DeBERTa ne fait que 2 erreurs | 60 exigences rédigées à la main, jamais vues à l'entraînement | 4.5 ; tab. 4.4 |
-| 20 | 4. Résultats | Sur le corpus, l'avantage se réduit à 1,69 point | 950 exigences proches des données d'entraînement | 4.6 ; tab. 4.5 |
-| 21 | 4. Résultats | Ambiguïté : 100 %, un score à relativiser | Il valide la couverture du lexique, pas la généralisation | 4.7 ; tab. 4.6 |
-| 22 | 4. Résultats | Similarité : tous les doublons, mais trop d'alertes | Un bon outil de présélection, pas de décision automatique | 4.8 ; tab. 4.7 |
-| 23 | 4. Résultats | Deux usages, deux modèles | Le plus exact pour l'audit, le plus rapide pour la saisie | 4.9 ; tab. 4.8 |
+| 20 | 4. Résultats | Sur le corpus, aucun modèle ne s'impose | À données d'entraînement égales, l'avance de DeBERTa n'est pas significative sur le test | 4.6 ; 4.7 ; tab. 4.5 à 4.7 |
+| 21 | 4. Résultats | Ambiguïté : 100 %, un score à relativiser | Il valide la couverture du lexique, pas la généralisation | 4.8 ; tab. 4.8 |
+| 22 | 4. Résultats | Similarité : tous les doublons, mais trop d'alertes | Un bon outil de présélection, pas de décision automatique | 4.9 ; tab. 4.9 |
+| 23 | 4. Résultats | Deux usages, deux modèles | Le plus robuste aux formulations nouvelles pour l'audit, le plus rapide pour la saisie | 4.10 ; tab. 4.10 |
 | 24 | 5. Démonstration | Démonstration | Cinq exigences pour montrer les trois analyses | — |
 | 25 | 5. Démonstration | Parcours de démonstration : cinq exigences | Un cas par situation : simple, négative, ambiguë, doublon, faux doublon | 5.4 ; annexe A |
 | 26 | 5. Démonstration | Chaque alerte est justifiée à l'écran | Le terme surligné, la règle et le score, puis la décision de l'ingénieur | Annexe B ; 5.3 |
 | 27 | 6. Conclusion et perspectives | Conclusion et perspectives | Ce que le projet apporte, ce qu'il reste à faire | — |
 | 28 | 6. Conclusion et perspectives | Une chaîne complète, mesurée et auditable | ReqMind AI répond aux trois sous-questions, avec des degrés de maturité différents | Conclusion générale |
-| 29 | 6. Conclusion et perspectives | Des limites identifiées, des suites concrètes | Chaque limite ouvre un travail précis | 4.10 ; conclusion générale |
+| 29 | 6. Conclusion et perspectives | Des limites identifiées, des suites concrètes | Chaque limite ouvre un travail précis | 4.11 ; conclusion générale |
 | 30 | 6. Conclusion et perspectives | ReqMind AI : merci | Clôture | — |
 | 31 | 6. Conclusion et perspectives | Questions |  | — |
 | 32 | Annexes de soutenance | Banc humain : toutes les métriques | DeBERTa est premier sur les huit indicateurs de qualité | 4.5 ; tab. 4.4 |
@@ -47,3 +47,4 @@
 | 41 | Annexes de soutenance | Secours démo (2/4) : lire l'inventaire | 3 FR, 2 NFR, une exigence ambiguë, trois avec doublons candidats | Annexe B ; fig. B.2 |
 | 42 | Annexes de soutenance | Secours démo (3/4) : ambiguïté puis doublons | Trois termes surlignés, puis une paire proche à 0,95 | Annexe B ; fig. B.3 et B.4 |
 | 43 | Annexes de soutenance | Secours démo (4/4) : approuver avec une note | Le statut et la note s'ajoutent, la prédiction reste inchangée | Annexe B ; fig. B.5 |
+| 44 | Annexes de soutenance | Test : les modèles livrés font jeu égal | 1 188 exigences jamais vues, modèles tels qu'ils sont dans l'application | 4.7 ; tab. 4.7 |
